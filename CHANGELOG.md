@@ -5,6 +5,14 @@ file — see `git log --grep="bump to"`.
 
 ---
 
+## [1.31.2] — 2026-12-10
+
+### Fixed
+
+- **`.gitattributes` pins every text file to LF.** The marketplace scanner refuses a
+  line-ending rule without `eol=lf` on its own line, so `* text=auto` is now
+  `* text=auto eol=lf`. Checkouts on Windows get LF everywhere, not only for `*.sh`.
+
 ## [1.31.1] — 2026-12-10
 
 ### Fixed

@@ -1,5 +1,5 @@
 # Auto detect text files and perform LF normalization
-* text=auto
+* text=auto eol=lf
 
 # Shell scripts must keep LF. With core.autocrlf=true on Windows, text=auto
 # checks them out as CRLF, and bash then fails on the \r ("bad interpreter").
