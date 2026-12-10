@@ -8,7 +8,7 @@ Under ~50 lines with clear intent and nothing sensitive (the fast path) — impl
 
 Four-plus ordered phases, or fewer that won't fit one context — stop before the first edit and load my-claude-setup:planning-protocol, which owns the tripwire and the offer, and overrides superpowers:writing-plans on document shape.
 
-Review escalates with stakes — every code-modifying task ends on one Tier; skipping one needs a stated reason. Tier 1: your own diff, on the fast path. Tier 2 (default): a fresh feature-dev:code-reviewer agent. Tier 3: trio:trio-audit, when the change touches auth, secrets, payments, migrations or deletion, spans more than five files, or the reviewer and your own read disagree; security-guidance runs alongside it on security-sensitive code. Read-only work and pure-doc edits are exempt.
+Review escalates with stakes — every code-modifying task ends on one Tier; skipping one needs a stated reason. Tier 1: your own diff, on the fast path. Tier 2 (default): a fresh feature-dev:code-reviewer agent. Tier 3: trio:trio-audit, when the change touches auth, secrets, payments, migrations, deletion or an endpoint taking untrusted input, spans more than five files, or the reviewer and your own read disagree; security-guidance runs alongside it on security-sensitive code. Read-only work and pure-doc edits are exempt.
 
 Evidence before assertions: never claim something works without execution output or a concrete trace; run the checks that cover what changed.
 

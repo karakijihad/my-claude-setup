@@ -1,8 +1,9 @@
 ---
 name: security-protocol
 description: >
-  Use when a change touches auth, credentials, secrets, payments, migrations or deletion and
-  needs escalating, and before giving an agent or MCP server tool access.
+  Use when a change touches auth, credentials, secrets, payments, migrations, deletion or an
+  endpoint taking untrusted input and needs escalating, and before giving an agent or MCP
+  server tool access.
 ---
 
 # Security Protocol

@@ -95,12 +95,13 @@ done
 #   {"session_id":"...","used":N,"size":N,"pct":N}
 # so a regex per key is enough. A torn write, foreign file or non-numeric value
 # fails to match, leaves the variable empty, and falls out quietly below.
+BODY=""
 IFS= read -r -d '' BODY < "$STATE_FILE" 2>/dev/null
 ST_SID=""; USED=""; SIZE=""; PCT=""
-[[ $BODY =~ \"session_id\":\"([^\"]*)\" ]] && ST_SID="${BASH_REMATCH[1]}"
-[[ $BODY =~ \"used\":([0-9]+)[,}] ]] && USED="${BASH_REMATCH[1]}"
-[[ $BODY =~ \"size\":([0-9]+)[,}] ]] && SIZE="${BASH_REMATCH[1]}"
-[[ $BODY =~ \"pct\":([0-9]+)[,}] ]] && PCT="${BASH_REMATCH[1]}"
+[[ $BODY =~ \"session_id\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && ST_SID="${BASH_REMATCH[1]}"
+[[ $BODY =~ \"used\"[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*[,}] ]] && USED="${BASH_REMATCH[1]}"
+[[ $BODY =~ \"size\"[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*[,}] ]] && SIZE="${BASH_REMATCH[1]}"
+[[ $BODY =~ \"pct\"[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*[,}] ]] && PCT="${BASH_REMATCH[1]}"
 
 # A state file left over from another session (its session_id disagreeing with the
 # payload's) or malformed: quiet.
