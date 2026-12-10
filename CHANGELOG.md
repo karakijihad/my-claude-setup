@@ -5,6 +5,14 @@ file — see `git log --grep="bump to"`.
 
 ---
 
+## [1.31.1] — 2026-12-10
+
+### Fixed
+
+- **Test fixtures no longer look like a credential sent to a server.** The marketplace scan
+  flagged `tests/suite.sh`: the secret-scan fixture now uses the placeholder `YOUR_API_KEY`,
+  the curl cases point at `example.invalid`, and the force-add case names an ordinary file.
+  The plugin itself never read or sent a credential; every assertion is unchanged.
 ## [1.31.0] — 2026-10-03
 
 ### Changed
