@@ -1,5 +1,5 @@
 ---
-description: Show what this plugin is currently doing — hooks active, settings in effect, companions installed, and the knobs available with their current values. Read-only; it changes nothing.
+description: Show hooks, settings, companions and knob values currently in effect. Read-only.
 ---
 
 Report the plugin's current state. **Read-only — this command writes nothing, installs
@@ -22,8 +22,7 @@ Run these first, in one batch. Read `${CLAUDE_PLUGIN_ROOT}` from the environment
 4. **Companions** — which of the roster in `${CLAUDE_PLUGIN_ROOT}/hooks/onboarding.py`
    (`COMPANIONS`) are enabled in `enabledPlugins`.
 5. **This project** — whether `./CLAUDE.md` exists, which of `Docs/Decisions/ Audit/ Plan/
-   Handoff/` exist, whether `/Docs/` is in `./.gitignore`, and whether `CLAUDE.md` has a
-   `## CI` line.
+   Handoff/` exist, and whether `/Docs/` is in `./.gitignore`.
 6. **Models** — `CLAUDE_CODE_SUBAGENT_MODEL` and `CLAUDE_ADVISOR_MODEL`: the value in effect
    and which file set it (`./.claude/settings.local.json`, `./.claude/settings.json`,
    `~/.claude/settings.json`), or the default (`sonnet` / `fable`) when none does.
@@ -55,14 +54,14 @@ only component the harness hands `context_window` to, so if it is absent or poin
 plugin's own versioned directory, the continuity nudge has no sensor behind it — say so.
 
 **Companions.** One line each: name, its one job, and enabled or not. A missing companion is
-worth one line naming the rung it leaves empty, no more.
+worth one line naming the Tier it leaves empty, no more.
 
 **Skills and agents.** The six protocol skills' names, one line. Then the subagent model and
 the advisor model, one line each, with the file that set it. Empty or `ask` is reported as
 unset, not guessed.
 
-**This project.** `CLAUDE.md` present or not, which `Docs/` folders exist, whether `Docs/` is
-ignored or versioned, and whether CI is recorded. If the repo has none of it, say `/setup`
+**This project.** `CLAUDE.md` present or not, which `Docs/` folders exist, and whether `Docs/` is
+ignored or versioned. If the repo has none of it, say `/setup`
 Part 2 scaffolds it — one line, no pitch.
 
 ## Rules

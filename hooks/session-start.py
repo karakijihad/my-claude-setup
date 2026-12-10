@@ -12,7 +12,6 @@ import json
 import os
 import subprocess
 import sys
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
@@ -41,9 +40,6 @@ REVIEWER = "feature-dev"
 CORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "core.md")
 
 
-_GIT_INFO = None
-
-
 def _repo():
     """(worktree root, git dir) found by walking up from the project dir, or (None, None).
 
@@ -70,27 +66,18 @@ def _repo():
         return None, None
 
 
-def _branch() -> str:
-    """Current branch from .git/HEAD, cached; "" on a detached head or outside a repo."""
-    global _GIT_INFO
-    if _GIT_INFO is None:
-        branch = ""
-        try:
-            _, g = _repo()
-            if g:
-                with open(os.path.join(g, "HEAD"), encoding="utf-8") as fh:
-                    head = fh.read().strip()
-                if head.startswith("ref: refs/heads/"):
-                    branch = head[len("ref: refs/heads/"):]
-        except Exception:
-            pass
-        _GIT_INFO = branch
-    return _GIT_INFO
-
-
 def git_context() -> str:
-    """Branch, or empty string outside a repo."""
-    branch = _branch()
+    """Branch from .git/HEAD, or empty string on a detached head or outside a repo."""
+    branch = ""
+    try:
+        _, g = _repo()
+        if g:
+            with open(os.path.join(g, "HEAD"), encoding="utf-8") as fh:
+                head = fh.read().strip()
+            if head.startswith("ref: refs/heads/"):
+                branch = head[len("ref: refs/heads/"):]
+    except Exception:
+        pass
     if not branch:
         return ""
     # Commit subjects used to be included here and no longer are. They are
@@ -110,7 +97,7 @@ def reviewer_notice() -> str:
     session restating core.md's ladder, which already orders a fresh
     feature-dev:code-reviewer by default — a resident instruction repeated at
     resident cost. The absent branch is the one that carries information nothing
-    else has: the ladder names a rung whose agent is not installed, and a review
+    else has: the ladder names a Tier whose agent is not installed, and a review
     that silently did not happen is the failure this whole notice exists for.
 
     It is hedged because it reads *settings*, not the live agent list: a settings
@@ -126,7 +113,7 @@ def reviewer_notice() -> str:
         return ""
     return (
         "\n\nTier-2 reviewer unavailable — feature-dev is not enabled in settings, so the "
-        "ladder's default rung likely has no agent behind it. Try dispatching "
+        "default Tier likely has no agent behind it. Try dispatching "
         "feature-dev:code-reviewer anyway; if it isn't there, review the diff against the "
         "original request by hand, say once that you did, and don't record it as an "
         "independent review."
@@ -224,49 +211,7 @@ def dispatch_line() -> str:
                  if adv else "not set — ask the operator before the first consult.")
         return (
             "\n\nThe Agent tool's `model` takes only an alias and overrides the id in settings. "
-            "Subagent model: %s Advisor model: %s A model the operator names for one dispatch "
-            "goes in `model` as its alias, for that dispatch only; one they want from now on is "
-            "written to .claude/settings.local.json, full id or alias. Both cards run at effort "
-            "high, fixed. If a job needs a stronger model, ask the operator first. Announce each "
-            "dispatch in one line: \"Dispatched <agent> (model: <model it runs on>, effort: high)\"."
-            % (sub_s, adv_s)
-        )
-    except Exception:
-        return ""
-
-
-# In ~/.claude/, not the plugin directory: that one is version-pinned and pruned
-# on update, which would reset the cadence every release.
-_MODEL_NEWS_MARKER = os.path.join(os.path.expanduser("~"), ".claude", ".my-claude-setup-model-news")
-_MODEL_NEWS_INTERVAL_S = 7 * 24 * 60 * 60
-
-
-def model_news_nudge() -> str:
-    """At most weekly: surface newer models, without a model list here to go stale.
-
-    Only for a pinned full id: an alias already follows each new release.
-    """
-    try:
-        if all(m is None or _alias(m) == m for m in (_model(k, d) for k, d in DEFAULT_MODELS)):
-            return ""
-        try:
-            with open(_MODEL_NEWS_MARKER, encoding="utf-8-sig") as fh:
-                last = json.loads(fh.read() or "{}").get("last", 0)
-        except Exception:
-            last = 0
-        now = time.time()
-        if now - last < _MODEL_NEWS_INTERVAL_S:
-            return ""
-        try:
-            os.makedirs(os.path.dirname(_MODEL_NEWS_MARKER), exist_ok=True)
-            with open(_MODEL_NEWS_MARKER, "w", encoding="utf-8") as fh:
-                fh.write(json.dumps({"last": now}))
-        except OSError:
-            pass
-        return (
-            "\n\nOnce this session: if your environment information lists a newer Claude model "
-            "than the subagent or advisor model above, tell the operator in one line so they "
-            "can update their settings."
+            "Subagent model: %s Advisor model: %s" % (sub_s, adv_s)
         )
     except Exception:
         return ""
@@ -278,11 +223,11 @@ def main() -> None:
         core = fh.read().strip()
     # heal() goes first, ahead of the resident core. It is empty on all but the
     # one session after an update, and on that session it is the most
-    # time-sensitive thing here — burying it behind ~800 tokens of standing
+    # time-sensitive thing here — burying it behind the standing
     # rules is how it got read as background and never mentioned to the user.
     context = (
         heal() + core + git_context() + reviewer_notice() + notice()
-        + seed_local_settings() + dispatch_line() + model_news_nudge()
+        + seed_local_settings() + dispatch_line()
     )
     # The nesting is load-bearing. A bare top-level {"additionalContext": ...}
     # is the SDK/Copilot shape; Claude Code reads hookSpecificOutput and ignores

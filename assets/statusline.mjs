@@ -33,23 +33,13 @@
 //
 // Every failure path degrades to a shorter line and exits 0. A status line that
 // throws leaves the user staring at a blank bar with nothing to debug from.
-//
-// To see exactly what the harness sent: `touch ~/.claude/statusline-debug`, and
-// the next render writes the raw payload to ~/.claude/statusline-payload.json.
-// The payload's shape is the harness's to change, which is why every field read
-// below is optional and every widget disappears rather than breaking.
 
 import {
   readFileSync, writeFileSync, openSync, fstatSync, readSync, closeSync,
   mkdirSync, renameSync, readdirSync, statSync, unlinkSync, chmodSync,
 } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { freemem, totalmem } from "node:os";
 import { join, dirname } from "node:path";
-
-// Opt-in: dirty-file count on line 3. Costs one `git status` spawn (~120ms),
-// the one thing here that reintroduces the cost this file exists to avoid.
-const WANT_CHANGES = process.env.STATUSLINE_GIT_CHANGES === "1";
 
 // The active skill may have been invoked many turns ago, so this reads the
 // whole transcript rather than a tail. Capped so a very long session degrades
@@ -83,17 +73,6 @@ function gitInfo(start) {
     }
   }
   return null;
-}
-
-function dirtyCount(dir) {
-  try {
-    return execFileSync("git", ["status", "--porcelain"], {
-      cwd: dir, encoding: "utf8", timeout: 2000,
-      windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
-    }).split("\n").filter((l) => l.trim()).length;
-  } catch {
-    return null; // no git on PATH, or a repo too large to answer in time
-  }
 }
 
 // ── the active skill ────────────────────────────────────────────────────────
@@ -207,14 +186,6 @@ let raw = "";
 process.stdin.on("error", () => process.exit(0));
 process.stdin.on("data", (c) => (raw += c));
 process.stdin.on("end", () => {
-  try {
-    const home = process.env.USERPROFILE ?? process.env.HOME ?? "";
-    readFileSync(join(home, ".claude", "statusline-debug"));
-    writeFileSync(join(home, ".claude", "statusline-payload.json"), raw);
-  } catch {
-    // no flag, or unwritable — never let a debug aid break the status line
-  }
-
   let j = {};
   try {
     j = JSON.parse(raw);
@@ -330,10 +301,6 @@ process.stdin.on("end", () => {
     const add = j.cost?.total_lines_added, del = j.cost?.total_lines_removed;
     if (typeof add === "number" || typeof del === "number") {
       l3.push(`${lab("edits")} ${c(GOOD, `+${add ?? 0}`)}${c(RULE, "/")}${c(BAD, `-${del ?? 0}`)}`);
-    }
-    if (WANT_CHANGES) {
-      const n = dirtyCount(git.dir);
-      if (n !== null) l3.push(n ? c(WARN, `${n} changed`) : c(GOOD, "clean"));
     }
   }
 

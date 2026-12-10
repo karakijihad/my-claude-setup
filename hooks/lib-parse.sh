@@ -13,13 +13,11 @@
 # this parser then returns "" for every field, and guard.sh reads that as a tool
 # call with no command and no file_path — silently skipping every check it makes.
 
-# Parameter expansion, not `$(cd "$(dirname ...)" && pwd)`. That idiom forks a
-# subshell AND spawns dirname, and this file is sourced by every PreToolUse and
-# PostToolUse hook — so it was two process spawns on every tool call in the
-# session, before any check ran. Measured on Windows 2026-09-18: a dirname spawn
-# alone ran 0.4-1.4s under on-launch AV scanning, against ~0.0007ms for the
-# expansion below. The `= "$src"` guard is the case with no slash to strip,
-# which is how the suite invokes these hooks (`bash guard.sh` from hooks/).
+# Notes every hook shares, kept here once. `${0%/*}`/`${BASH_SOURCE[0]%/*}`, not
+# `$(dirname ...)`: dirname is a process spawn per tool call (0.4-1.4s under
+# on-launch AV scanning on Windows); the `= "$src"` guard is the no-slash case.
+# Likewise hooks read stdin with `IFS= read -r -d '' INPUT`, not `$(cat)`: `-d ''`
+# reads to EOF and returns non-zero having set INPUT, so the status is unchecked.
 _LIB_PARSE_SRC="${BASH_SOURCE[0]}"
 _LIB_PARSE_DIR="${_LIB_PARSE_SRC%/*}"
 [ "$_LIB_PARSE_DIR" = "$_LIB_PARSE_SRC" ] && _LIB_PARSE_DIR="."
@@ -27,12 +25,9 @@ _LIB_PARSE_DIR="${_LIB_PARSE_SRC%/*}"
 
 # parse_all — sets CMD, FILE and NBPATH from one interpreter call.
 #
-# guard.sh once read its three fields one at a time, paying a separate jq spawn
-# for each. Measured on Windows 2026-08-12: process spawns here run 90-200ms
-# apiece, so those calls plus a separate jq-probe were ~370ms of guard.sh's
-# ~930ms. This does the probe and the extraction in a single call: jq that is
-# missing or a broken stub writes nothing, which lands in the same empty-output
-# branch as a payload that genuinely had no fields, and Python gets its turn.
+# One interpreter call does the jq probe and the extraction: jq that is missing
+# or a broken stub writes nothing, which lands in the same empty-output branch as
+# a payload with no fields, and Python gets its turn.
 #
 # NUL-delimited, and read straight from a process substitution rather than a
 # command substitution, because a bash variable cannot hold a NUL byte — $(...)

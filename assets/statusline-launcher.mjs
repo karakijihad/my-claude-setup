@@ -49,6 +49,5 @@ try {
   // Print nothing and leave cleanly. A status line is not worth a stack trace
   // in the one part of the interface that has no room for one, and a blank bar
   // with a working session beats a broken session with a bar.
-  if (process.env.STATUSLINE_DEBUG) process.stderr.write(String(err) + "\n");
   process.exit(0);
 }

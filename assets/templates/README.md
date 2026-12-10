@@ -19,15 +19,3 @@ Copy these into a new project to bootstrap the conventions described in the `pro
 From the project root, run `/setup`. It places `CLAUDE.md` and the `Docs/` tree,
 fills in what it can read from the repo, and tells you what still needs your input. Edit
 `Docs/Audit/README.md` only if the project needs its own audit conventions.
-
-## Rules
-
-- **Only what git cannot reconstruct.** It already has what changed and when.
-- **Newest first** in every append-only doc. One file per day for `Decisions/`.
-- **Record the rejected option**, not just the accepted one.
-- **Every budget lives in its template's header**, and `budget.sh` warns once when a file
-  crosses it. Over budget is rarely prose that needs compressing — it is a document
-  narrating its own past.
-- **Audit is evidence, not decision.** Decisions belong in `Decisions/`.
-- **The changelog lives at the repo root** and is committed — it's for people without your
-  working copy.

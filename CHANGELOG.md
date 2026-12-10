@@ -5,6 +5,30 @@ file — see `git log --grep="bump to"`.
 
 ---
 
+## [1.32.0] — 2026-12-10
+
+### Removed
+
+- **No more CI reminder after every push.** The `post-push` hook and every "run what CI runs"
+  rule are gone. CI runs when you decide it is needed.
+- **No more "four or more files means fan out" rule.** Delegation stays: work goes to the
+  `worker` agent, and `agent-protocol` loads before dispatching.
+- **Two hidden status-line options are gone.** The `STATUSLINE_GIT_CHANGES` git count and the
+  payload debug dump, both off by default. The bar itself looks the same.
+- **Quieter session start.** The weekly "newer model" notice, the file-by-file update diff
+  and the old-install leftover check are removed; the update still shows CHANGELOG highlights.
+
+### Changed
+
+- **The resident core is about 45% shorter.** Around 700 tokens instead of 1,280: the
+  shell-prompt paragraph, generic advice current models follow anyway, and text the skills
+  and hooks already carry are cut. The fast path is defined once.
+- **Review levels are named Tier 1, 2 and 3 everywhere.** Tier 3 is `trio:trio-audit`, with
+  `security-guidance` running alongside it on security-sensitive changes — no longer two owners.
+- **Skills, README and templates trimmed.** git, testing and security protocols are 35–50%
+  shorter; the README is 205 lines instead of 304; keywords no longer claim security or
+  testing curricula the plugin does not carry; the CI workflow runs with read-only permissions.
+
 ## [1.31.2] — 2026-12-10
 
 ### Fixed

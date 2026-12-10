@@ -1,13 +1,10 @@
 name: test
 
-# The suite is the whole gate for this plugin, and it used to run only when
-# somebody remembered to type it. Running it here means a pull request from
-# anyone gets the same check the maintainer gets.
-#
-# Both platforms on purpose. The plugin exists largely because Windows breaks
-# assumptions Unix tooling makes — a `python3` that is a 0-byte Store stub, CRLF
-# checkouts that kill a shebang, a BOM that makes a healthy config look absent —
-# and every one of those is invisible on ubuntu alone.
+# The suite is the whole gate. Both platforms on purpose: a Store-stub `python3`,
+# CRLF checkouts and a BOM-hidden config are all invisible on ubuntu alone.
+
+permissions:
+  contents: read
 
 on:
   push:
@@ -44,36 +41,8 @@ jobs:
       - name: Line endings must be LF
         shell: bash
         run: |
-          # .gitattributes pins *.sh, and hooks/core.md, to LF. With
-          # core.autocrlf=true a CRLF checkout makes bash die on `bad
-          # interpreter` for a script, and it fails in a way that looks like a
-          # missing file rather than a line-ending problem. core.md is pinned
-          # for a different reason: the no-Python fallback in
-          # session-start.sh pipes it through `jq -Rs`, which reads raw
-          # bytes, so a CRLF checkout would land inside the emitted JSON
-          # string.
-          #
-          # Counts CR bytes with tr. No nested shell and no carriage return
-          # passed as an argument, because both of those broke it:
-          #
-          # It used to shell out per file via `find -exec sh -c`, and `sh` is
-          # dash on ubuntu, which has no `$'...'` ANSI-C quoting — so `$'\r'`
-          # reached grep as the literal pattern `$\r`, a dollar followed by an
-          # r. The check never looked for a carriage return on ubuntu at all. It
-          # passed for as long as no *.sh happened to contain `$r`, then failed
-          # the day one did (`[ -n "$ran" ]` in lib-parse.sh). A check that
-          # cannot fail for the right reason is worse than none, because it is
-          # trusted.
-          #
-          # `grep -rlU $'\r'` fixes the quoting and is wrong a second way: under
-          # MSYS on the Windows runner a lone CR argument does not survive into
-          # grep intact, and every file matches. tr reads bytes and cares about
-          # neither shell.
-          # `if`, not `[ ... ] && printf`. This step runs under `-e -o pipefail`,
-          # and `&&` leaves the loop's exit status non-zero on every file that is
-          # clean — so the whole substitution failed and the step aborted with an
-          # empty `bad` and nothing printed, which reads exactly like a CRLF
-          # failure and is not one.
+          # CRLF in a shell script or core.md breaks bash / the jq fallback.
+          # Count CR bytes with tr: no nested shell, no CR passed as an argument.
           bad=$(find . \( -name '*.sh' -o -path './hooks/core.md' \) -not -path './.git/*' -print \
             | while IFS= read -r f; do
                 if [ "$(tr -dc '\r' < "$f" | wc -c)" -gt 0 ]; then

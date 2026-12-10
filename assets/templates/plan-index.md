@@ -12,7 +12,7 @@ Next: backfill script, then the API cutover
 Updated: YYYY-MM-DD
 
 > Before starting any phase, scout it against the codebase first — brief and skip
-> condition in `my-claude-setup:planning-protocol` §4. The plan is older than the code.
+> condition in the `planning-protocol` skill. The plan is older than the code.
 
 ## Phases
 

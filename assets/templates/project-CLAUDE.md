@@ -46,13 +46,12 @@ npm run lint
 
 - Provider: [GitHub Actions / GitLab CI / none, confirmed YYYY-MM-DD]
 - Triggers on: [push to main / every PR / tags]
-- Runs: [the exact commands — run these locally before pushing]
-- Check a run: [`gh run list -c $(git rev-parse HEAD)` — by SHA, not branch]
+- Check a run (optional): [`gh run list -c $(git rev-parse HEAD)` — by SHA, not branch]
 
 ## Environment
 
 - Copy `.env.example` to `.env`
-- Required: `DATABASE_URL`, `API_KEY`
+- Required: [REQUIRED_ENV_VARS]
 - Local services: `docker compose up -d`
 
 ## Gotchas
@@ -74,25 +73,14 @@ Docs/
 CHANGELOG.md                           repo root, committed
 ```
 
-Only what git cannot reconstruct. That tree is the whole convention — anything this project
-must do differently from a protocol belongs in **this file**, loaded every session, not in a
-folder of its own.
+Only what git cannot reconstruct. That tree is the whole convention — a project-specific
+deviation belongs in **this file**, not in a folder of its own.
 
-`Docs/` is gitignored (`/Docs/`), whole tree, subfolders included: it holds working evidence,
-some of it private. To version it instead, delete the ignore line and replace this paragraph
-with the section below — it is what stops a later session helpfully re-adding the line.
+`Docs/` is gitignored (`/Docs/`, whole tree): working evidence, some of it private. To version it
+instead, delete the ignore line and replace this paragraph with:
 
 ```md
 ## Docs policy
 
 `Docs/` is versioned in this repo on purpose. Do not add `/Docs/` to `.gitignore`.
 ```
-
-## Optional Sections
-
-Add if relevant:
-
-- **API Conventions** — REST/GraphQL patterns specific to this project
-- **Deployment** — non-obvious deployment steps
-- **Third-Party Integrations** — external service quirks
-- **Known Tech Debt** — landmines to avoid

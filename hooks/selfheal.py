@@ -9,22 +9,17 @@ that into the same work `/setup` Part 1 does, without anyone having to ask.
 The split is deliberate, and it is the whole design:
 
   * **Python does what is deterministic.** Refresh the launcher, repoint a
-    `statusLine` still pinned to a versioned path, diff the outgoing release
-    against the incoming one, delete the versions nothing points at any more.
-    No judgement required, so no model required.
+    `statusLine` still pinned to a versioned path, delete the versions nothing
+    points at any more. No judgement required, so no model required.
 
   * **The session does what needs judgement.** Merging settings, installing
-    companions that joined the roster, and explaining what actually changed are
-    decisions, not file operations. This emits an instruction block describing
+    companions that joined the roster, and explaining what changed are decisions,
+    not file operations. This emits an instruction block describing
     exactly what moved; the session carries it out against `/setup` Part 1.
-
-That ordering matters for the diff: the outgoing version has to still be on
-disk to compare against, so the summary is computed *before* the prune.
 
 Everything here is wrapped. A repair that breaks the session it was meant to
 improve is a net loss, and the resident rules matter more than the repair.
 """
-import hashlib
 import io
 import json
 import os
@@ -40,8 +35,6 @@ STAMP = CLAUDE / ".my-claude-setup-version"
 LAUNCHER_DEST = CLAUDE / "statusline.mjs"
 
 VERSION_DIR = re.compile(r"^\d+\.\d+\.\d+")
-# Enough to say what moved without pasting a release into the context window.
-MAX_LISTED = 12
 
 
 # Swallowing every failure is right — a repair must never break the session it
@@ -85,71 +78,6 @@ def _stamped() -> str:
         return STAMP.read_text(encoding="utf-8").strip()
     except Exception:
         return ""
-
-
-# ── what changed ────────────────────────────────────────────────────────────
-
-def _fingerprint(root: Path) -> dict:
-    """relative path -> content hash, for every file in a release."""
-    out = {}
-    for dirpath, _dirs, files in os.walk(root):
-        for name in files:
-            full = Path(dirpath) / name
-            try:
-                rel = full.relative_to(root).as_posix()
-                out[rel] = hashlib.sha256(full.read_bytes()).hexdigest()
-            except Exception:
-                continue
-    return out
-
-
-def _changes(old_root, new_root) -> dict:
-    """{'added': [...], 'changed': [...], 'removed': [...]} between two releases."""
-    if not old_root or not Path(old_root).is_dir():
-        return {}
-    a, b = _fingerprint(Path(old_root)), _fingerprint(Path(new_root))
-    return {
-        "added": sorted(set(b) - set(a)),
-        "removed": sorted(set(a) - set(b)),
-        "changed": sorted(p for p in set(a) & set(b) if a[p] != b[p]),
-    }
-
-
-def _summarise(ch: dict) -> str:
-    """Group the diff the way a reader thinks about it, not by directory depth."""
-    if not ch or not any(ch.values()):
-        return ""
-    buckets = [
-        ("resident rules", lambda p: p == "hooks/core.md"),
-        ("protocols and skills", lambda p: p.startswith("skills/")),
-        ("commands", lambda p: p.startswith("commands/")),
-        ("hooks", lambda p: p.startswith("hooks/") and p != "hooks/core.md"),
-        ("status line", lambda p: "statusline" in p),
-        ("templates and assets", lambda p: p.startswith("assets/")),
-        ("docs", lambda p: p.endswith(".md") and "/" not in p),
-    ]
-    # First bucket wins. Without this a launcher counts as both "status line"
-    # and "templates and assets", and a reader has to work out that the two
-    # lines are the same file rather than two changes.
-    claimed = set()
-    lines = []
-    for label, match in buckets:
-        hits = []
-        for kind in ("changed", "added", "removed"):
-            for p in ch.get(kind, []):
-                if p in claimed or not match(p):
-                    continue
-                claimed.add(p)
-                hits.append("%s (%s)" % (p, kind))
-        if not hits:
-            continue
-        shown = hits[:MAX_LISTED]
-        extra = len(hits) - len(shown)
-        lines.append(
-            "- **%s**: %s%s"
-            % (label, ", ".join(shown), " and %d more" % extra if extra else "")
-        )
-    return "\n".join(lines)
 
 
 # ── deterministic repairs ───────────────────────────────────────────────────
@@ -278,9 +206,6 @@ def heal() -> str:
         if version == previous:
             return ""  # the common path: nothing moved, say nothing
 
-        # Diff before pruning — the outgoing release has to still exist.
-        old_root = Path(root).parent / previous if previous else None
-        summary = _summarise(_changes(old_root, root))
         news = _highlights(root, previous, version)
 
         repairs = _repair_statusline(root)
@@ -298,8 +223,6 @@ def heal() -> str:
             if more > 0:
                 block += ["- and %d more in CHANGELOG.md" % more]
             block += [""]
-        if summary:
-            block += ["**What changed in the plugin:**", summary, ""]
         if repairs:
             block += ["**Already repaired automatically:**"] + ["- " + r for r in repairs] + [""]
         if pruned:
@@ -324,7 +247,7 @@ def heal() -> str:
             "**Say all of this to the user before anything else.** An update they were not told "
             "about is indistinguishable from one that did not happen — they watched files change "
             "and heard nothing, which is the failure this whole mechanism exists to remove. Open "
-            "with the What's new list in a few plain lines, then what changed, "
+            "with the What's new list in a few plain lines, then "
             "what was repaired, what was pruned, and anything still needing their decision. "
             "Then get on with what they actually asked for. A full copy is at "
             "`~/.claude/.my-claude-setup-last-update.md` if this gets lost.",

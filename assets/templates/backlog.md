@@ -8,8 +8,6 @@
 > only question it exists for. Closing rationale worth keeping is one line in
 > `Docs/Decisions/`.
 > **Never here:** a `Closed` section · a `History` section.
->
-> Already have `Deferred.md`? Same file, older name. Keep it; it is budgeted the same.
 
 Sections are by what moves an entry out — that is what a reader is deciding.
 

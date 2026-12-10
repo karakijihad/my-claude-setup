@@ -1,8 +1,8 @@
 ---
-description: Set up a machine or a project for this plugin. Use on a new PC to install the companion marketplaces, plugins and settings, or inside a repo to scaffold its CLAUDE.md and Docs/ convention. Surveys before it writes either way.
+description: Set up a machine (companions, settings, status line) or a project (CLAUDE.md and Docs/). Surveys before it writes.
 ---
 
-One of the two commands this plugin ships (the other is `status`). It has two halves and they run at different times:
+It has two halves that run at different times:
 
 - **Part 1 — machine.** Once per PC. Installs the companions and writes `settings.json`.
 - **Part 2 — project.** Once per repo. Writes that project's `CLAUDE.md` and `Docs/` tree.
@@ -38,9 +38,7 @@ Install each, skipping any already installed (`claude plugin list`).
 
 Two groups, and the split is the point.
 
-**Companions** — `core.md` routes work to these by name, one job each. That list and this one
-must agree, and `tests/suite.sh` asserts they do, so drift fails the suite instead of
-shipping.
+**Companions** — `core.md` routes work to these by name, one job each. The two lists must agree.
 
 ```bash
 claude plugin install feature-dev@claude-plugins-official       # the Tier-2 reviewer
@@ -51,8 +49,7 @@ claude plugin install context7@claude-plugins-official          # version-sensit
 claude plugin install playwright@claude-plugins-official        # interactive/rendering changes
 ```
 
-**Tools** — useful, but they contend for no decision, so `core.md` neither names them nor needs
-to. Nothing routes to them; the operator invokes them directly. Add or drop freely.
+**Tools** — contend for no decision; nothing routes to them. Add or drop freely.
 
 ```bash
 claude plugin install frontend-design@claude-plugins-official
@@ -60,17 +57,13 @@ claude plugin install ralph-loop@claude-plugins-official
 claude plugin install firecrawl@claude-plugins-official
 ```
 
-Report anything that fails rather than continuing silently. A companion that failed to install
-is worse than one that was never in the list, because `core.md` will keep routing work to it.
+Report anything that fails. A companion that failed to install is worse than one never listed,
+because `core.md` keeps routing work to it.
 
 ## 1.3 What's installed that isn't in the roster
 
-Report it, and stop there. List every installed plugin that is not in 1.2, one per line, with a
-one-line note on what it does if you can tell. Then say that removing any of them is
-`claude plugin uninstall <name>`, and move on to 1.4.
-
-**This command does not remove anything.** A user who wants a plugin gone runs
-`claude plugin uninstall <name>` themselves — this command never does it for them.
+List every installed plugin not in 1.2, one per line, and say that `claude plugin uninstall
+<name>` removes one. **This command never removes anything.** Then move on to 1.4.
 
 ## 1.4 `settings.json`
 
@@ -88,27 +81,17 @@ and stop — this command is idempotent.
 | `advisorModel` | `"fable"`, only if absent | Claude Code's built-in advisor, which sees the whole transcript — not the `my-claude-setup:advisor` consult. Anthropic API only; ignored elsewhere |
 | `enabledPlugins` | every plugin from 1.2, `true` | |
 
-Otherwise do **not** set `model` — leave the user's choice alone.
-
-Do **not** add `MAX_THINKING_TOKENS`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, or
-`CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING`. They have no effect on Claude 5 models; shipping them
-teaches people to cargo-cult dead config.
-
-Do **not** add a `hooks` block. This plugin's hooks live in its own `hooks/hooks.json` and are
-active as soon as it is enabled. A hook copied into `settings.json` would run twice.
+Do **not** set `model`, and do **not** add a `hooks` block — this plugin's hooks live in its own
+`hooks/hooks.json`, and a copy in `settings.json` would run twice.
 
 ### About the arbitrary-code entries
 
-Four of these run code the user did not write: `node`, `npm`, `pnpm`, `python`. Don't present
-the list as least-privilege. `npm run <anything>` executes whatever `package.json` defines, and
+Four of these run code the user did not write: `node`, `npm`, `pnpm`, `python`. This is not a
+least-privilege list. `npm run <anything>` executes whatever `package.json` defines, and
 **`npm exec <pkg>` and `pnpm dlx <pkg>` fetch from the registry and run it with no prompt** under
-`defaultMode: "auto"`. So the list auto-approves arbitrary remote code. Say that plainly to
-anyone adopting it.
-
-They stay in the default because a Node or Python session prompts constantly without them, and
-prompt fatigue causes worse decisions than the widening does. That is a judgment, not a security
-argument, and it is the operator's to overturn: **dropping `npm` and `pnpm` closes the
-remote-fetch path**, at the cost of a prompt on every `npm run` and `npm test`.
+`defaultMode: "auto"`. Say that plainly to anyone adopting it. They stay because prompt fatigue
+costs more than the widening, but that is a judgment the operator can overturn: **dropping `npm`
+and `pnpm` closes the remote-fetch path**, at the cost of a prompt on every `npm run`.
 
 **Never allowlist a wrapper.** `Bash(timeout:*)`, `Bash(env:*)`, `Bash(sudo:*)`, `Bash(sh:*)`,
 `Bash(bash:*)`, `Bash(command:*)`, `Bash(eval:*)` and bare `Bash(xargs:*)` each match a word that
@@ -117,48 +100,37 @@ list carries `Bash(xargs grep:*)` and not `Bash(xargs:*)`.
 
 ## 1.5 Companion tuning — stop the double-fire
 
-`security-guidance` runs four separate automatic checks, and two of them re-do work `core.md`
-already routes. Left at their defaults you get reviewed twice for every turn: once by the review
-ladder in `core.md` line "Review escalates with stakes", and again by the plugin's own Stop
-review, which uses `asyncRewake` and so re-invokes the model with extra instructions.
-
-Keeping the plugin and turning off its duplicates is strictly better than disabling it. Merge
-into `env` (all values are strings):
+`security-guidance` runs four automatic checks, and two re-do work the core's review ladder
+("Review escalates with stakes") already does. Turning off the duplicates beats disabling the
+plugin. Merge into `env` (all values are strings):
 
 | Key | Value | Why |
 |-|-|-|
-| `ENABLE_STOP_REVIEW` | `"0"` | The duplicate. `core.md` already ends every code task on a review rung |
-| `ENABLE_SECURITY_REMINDER` | `"0"` | Injects a reminder every prompt; `core.md` already routes to `security-protocol` |
+| `ENABLE_STOP_REVIEW` | `"0"` | The duplicate. `core.md` already ends every code task on a review Tier |
+| `ENABLE_SECURITY_REMINDER` | `"0"` | Injects a reminder every prompt; the core's review ladder already covers it |
 | `ENABLE_COMMIT_REVIEW` | `"1"` | **Keep.** An LLM review of the real staged diff, at the moment it matters. Nothing else here does this |
 | `ENABLE_PATTERN_RULES` | `"1"` | **Keep.** Pure regex, no model call. Catches what `guard.sh` doesn't |
 | `MAX_COMMIT_REVIEWS_PER_SESSION` | `"5"` | Bounds the one that stays |
 
-Explain the trade before writing: the user keeps the two checks nothing else duplicates and
-drops the two that fire on top of the core. If they'd rather keep everything on, skip this
-section — it is a preference, not a correctness fix.
+Explain the trade before writing. If the user would rather keep everything on, skip this section
+— it is a preference, not a fix.
 
 ## 1.6 Status line
 
-Three lines: model and effort, then what the session has spent; context against the real window,
-cache hit rate, memory and the skill in play; then branch and lines written. No dependencies, no
-`npm install` and no subprocess — a plain node script that ships with the plugin.
-`STATUSLINE_GIT_CHANGES=1` adds a dirty-file count at the cost of one `git` spawn per render.
-
-Two steps, and the first is what makes it survive updates:
+Three lines: model, effort and session spend; context, cache hit rate and memory; branch and lines
+written. A plain node script with no dependencies. Two steps, and the first is what makes it
+survive updates:
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/assets/statusline-launcher.mjs` to `~/.claude/statusline.mjs`.
 2. Set `statusLine` to
    `{"type": "command", "command": "node \"<home>/.claude/statusline.mjs\"", "padding": 0}`,
    with `<home>` an absolute path using forward slashes.
 
-Never point `statusLine` inside the plugin's own directory. That path carries the version, so it
-stops matching on the next release — and it fails *quietly*, because Claude Code keeps every
-previously installed version on disk: the stale path still resolves, still runs, and the bar goes
-on rendering from a release nobody is using. The launcher is one file whose only job is to read
-`installed_plugins.json` and hand off to whichever release is current.
+Never point `statusLine` inside the plugin's own directory. The path carries the version and
+fails *quietly*: old versions stay on disk, so the bar keeps rendering from a release nobody is
+using. The launcher reads `installed_plugins.json` and hands off to the current release.
 
-**After this, updates run themselves.** `hooks/selfheal.py` keeps 1.1–1.5 in sync between
-releases and hands reconciliation back to the session.
+**After this, updates run themselves** — `hooks/selfheal.py` keeps this in sync between releases.
 
 ---
 
@@ -175,10 +147,9 @@ writes nothing until the user agrees. When in doubt, survey; it is read-only.
 1. Copy `${CLAUDE_PLUGIN_ROOT}/assets/templates/project-CLAUDE.md` to `./CLAUDE.md`. If one
    exists, leave it alone and say so — never overwrite a project's existing instructions.
 2. Copy `${CLAUDE_PLUGIN_ROOT}/assets/templates/Docs-skeleton/` to `./Docs/`. If it exists,
-   report which of `Decisions/ Audit/ Plan/ Handoff/` are missing and offer only those. A project
-   using the older `Doclog/` name keeps it — don't rename an append-only history. That tree is
-   the whole convention; never invent a folder outside it. A project-specific deviation goes in that
-   project's `CLAUDE.md`, which is loaded every session.
+   report which of `Decisions/ Audit/ Plan/ Handoff/` are missing and offer only those. That tree
+   is the whole convention; never invent a folder outside it. A project-specific deviation goes in
+   that project's `CLAUDE.md`.
 3. If `./CHANGELOG.md` does not exist, offer to add it from `changelog-entry.md`. It lives at the
    **repo root** and is committed — a changelog is read by people without your working copy.
 4. **Make `Docs/` local** — see 2.3.
@@ -196,7 +167,6 @@ writes nothing until the user agrees. When in doubt, survey; it is read-only.
 |-|-|
 | `CLAUDE.md` | Present at the root? Does it cover purpose, stack, key files, commands, gotchas? |
 | `Docs/` | Which of `Decisions/ Audit/ Plan/ Handoff/` exist |
-| Old layout | `Doclog/`, `Sessions/`, `Docs/Changelog/`, `Logs/`, `Protocols/` |
 | `CHANGELOG.md` | At the **repo root**, committed |
 | `.gitignore` | Covers `.env*`; whether `/Docs/` is ignored; whether `git ls-files -- Docs` shows tracked files; whether a `Docs policy` section in `CLAUDE.md` opts out |
 | `.env.example` | Exists if the project reads env vars, so the real `.env` never has to be committed |
@@ -211,17 +181,8 @@ with the survey — the point of this half is that the user sees the list before
 - **Missing `CLAUDE.md`** → template, then fill in what the repo tells you, as in 2.1 step 6.
 - **Existing `CLAUDE.md`** → **never rewrite it.** Name the sections it lacks, show the exact
   text you'd append, let the user accept per section. A project's instructions are theirs.
-- **Missing `Docs/` trees** → add only the missing ones. Three is the whole convention; don't
-  add one outside the tree because the repo happens to have it.
-- **`Logs/` or `Protocols/`** → leave them exactly as they are and don't recreate them
-  elsewhere. If it holds real content, offer to move it to `CLAUDE.md` — don't delete
-  someone's writing.
-- **`Doclog/`** → leave the name alone. Same tree as `Decisions/`, older name. Say it's
-  recognised and move on.
-- **`Sessions/`** → don't delete it. Report how many files it holds. Removing it is the
-  user's call.
-- **`Docs/Changelog/`** → offer to consolidate into a root `CHANGELOG.md` grouped by release,
-  using `changelog-entry.md`. Keep the originals until the user confirms the merge reads right.
+- **Missing `Docs/` trees** → add only the missing ones. The four folders are the whole
+  convention; leave any other folder the repo has exactly as it is.
 - **Stale plan files** → list them, propose deletion, delete nothing unprompted.
 
 ## 2.3 Making `Docs/` local
@@ -253,9 +214,9 @@ a gap: present it as a choice.
 ## 2.4 Settling CI
 
 Record the answer in `./CLAUDE.md` under `## CI`. Look for the files listed in the survey table.
-Found → record provider, trigger, the commands it runs, and the check command. None → ask once
+Found → record provider, trigger, and the command that checks a run. None → ask once
 whether the project wants CI and record either answer; `none, confirmed <today>` is what stops a
-later session re-asking, and what keeps `post-push.sh` quiet.
+later session re-asking. CI is optional: nothing here requires running it.
 
 **Never write a workflow file unless asked.** This command scaffolds docs.
 
@@ -269,6 +230,5 @@ work.
 
 **Never** commit, and never touch `.git/`, `.env`, or a lockfile.
 
-The global protocols cover security, testing, git, delegation, and context. A project's
-`CLAUDE.md` should carry only what is specific to that repo: architecture, key files, stack,
-commands, environment, and gotchas.
+A project's `CLAUDE.md` should carry only what is specific to that repo: architecture, key files,
+stack, commands, environment, and gotchas.

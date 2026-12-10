@@ -63,21 +63,6 @@ COMPANIONS = {
     "trio": ("the Tier-3 independent audit", "trio-cc", "karakijihad/trio-cc"),
 }
 
-# Scripts this config used to install into ~/.claude/hooks/. Only these are
-# superseded by hooks/hooks.json — that directory is also where users keep their
-# own hooks, and those are none of this plugin's business.
-LEGACY_HOOK_SCRIPTS = (
-    "block-destructive.sh",
-    "check-secrets.sh",
-    "protect-files.sh",
-    "run-tests.sh",
-    "format-code.sh",
-)
-
-# Legacy symlink install: directories that were linked into ~/.claude.
-LEGACY_DIRS = ("Docs", "hooks", "Templates")
-
-
 def read_settings() -> dict:
     # utf-8-sig, not utf-8: Windows tooling writes a BOM (PowerShell's
     # Set-Content -Encoding utf8 always does), and json.loads rejects it.
@@ -104,43 +89,7 @@ def _unapplied_settings(cfg: dict) -> list:
     return gaps
 
 
-def _legacy_artifacts(cfg: dict) -> list:
-    found = []
-    base = Path.home() / ".claude"
-    for name in LEGACY_DIRS:
-        p = base / name
-        try:
-            if p.exists() or p.is_symlink():
-                found.append(f"~/.claude/{name}/ still present")
-        except OSError:
-            pass
-    if (base / "CLAUDE.md").exists():
-        found.append("~/.claude/CLAUDE.md still present — it doubles these rules")
-
-    # Count only hooks naming a script this config used to install. Matching on
-    # the directory alone would sweep in the user's own hooks and present them
-    # as leftovers to delete — ~/.claude/hooks/ is a normal place to keep them.
-    stale = []
-    for entries in (cfg.get("hooks") or {}).values():
-        for entry in entries or []:
-            for h in entry.get("hooks") or []:
-                cmd = h.get("command") or ""
-                if "~/.claude/hooks/" not in cmd:
-                    continue
-                for script in LEGACY_HOOK_SCRIPTS:
-                    if script in cmd:
-                        stale.append(script)
-                        break
-    if stale:
-        names = ", ".join(sorted(set(stale)))
-        found.append(
-            f"{len(stale)} hook(s) in settings.json still run this config's removed "
-            f"scripts ({names}); hooks/hooks.json supersedes them"
-        )
-    return found
-
-
-def _compose(missing: list, gaps: list, legacy: list) -> str:
+def _compose(missing: list, gaps: list) -> str:
     lines = [
         "",
         "FIRST RUN — my-claude-setup was just installed. Open your very next reply "
@@ -161,13 +110,6 @@ def _compose(missing: list, gaps: list, legacy: list) -> str:
             lines.append(f"    /plugin install {n}@{mkt}")
     if gaps:
         lines.append("Recommended settings not applied (" + "; ".join(gaps) + "). Offer /setup.")
-    if legacy:
-        lines.append("Leftovers from the old symlink install:")
-        lines += [f"  - {x}" for x in legacy]
-        lines.append(
-            "  Offer to remove them, listing each path first. Never touch settings.json, "
-            "and never delete a real file or directory — only links into an old clone."
-        )
     return "\n".join(lines)
 
 
@@ -178,12 +120,12 @@ def notice() -> str:
         if seen >= MAX_SHOWS:
             return ""
         cfg = read_settings()
-        missing, gaps, legacy = _missing_companions(cfg), _unapplied_settings(cfg), _legacy_artifacts(cfg)
-        if not (missing or gaps or legacy):
+        missing, gaps = _missing_companions(cfg), _unapplied_settings(cfg)
+        if not (missing or gaps):
             # Fully set up. Stop permanently, not just this session.
             _record(MAX_SHOWS)
             return ""
         _record(seen + 1)
-        return _compose(missing, gaps, legacy)
+        return _compose(missing, gaps)
     except Exception:
         return ""

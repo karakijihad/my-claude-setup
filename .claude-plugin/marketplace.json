@@ -1,6 +1,6 @@
 {
   "name": "my-claude-setup",
-  "description": "A rail for how Claude Code works — review ladder, delegation, planning, per-project docs.",
+  "description": "A rail for how Claude Code works: a review ladder, delegation, planning and per-project docs, as on-demand protocol skills, safety hooks and scaffolding.",
   "owner": {
     "name": "karakijihad",
     "url": "https://github.com/karakijihad"
@@ -9,7 +9,7 @@
     {
       "name": "my-claude-setup",
       "source": "./",
-      "description": "Protocol skills that load on demand, safety hooks, and project-doc scaffolding.",
+      "description": "A rail for how Claude Code works: a review ladder, delegation, planning and per-project docs, as on-demand protocol skills, safety hooks and scaffolding.",
       "category": "Developer Tools"
     }
   ]

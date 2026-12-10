@@ -9,7 +9,7 @@
 # makes the overage worse, silent on edits that hold or shrink. A hook that
 # re-warns on the corrective edit is one the session learns to ignore.
 
-# `read`, not `$(cat)` — cat is an external binary, and this runs on every write.
+# `read`/`${0%/*}` notes: see lib-parse.sh.
 IFS= read -r -d '' INPUT
 
 # Cheapest rejection first: no "docs" anywhere in the payload, nothing to do.
@@ -17,8 +17,6 @@ shopt -s nocasematch
 [[ $INPUT == *docs* ]] || { shopt -u nocasematch; exit 0; }
 shopt -u nocasematch
 
-# `${0%/*}`, not `$(dirname "$0")` — one fewer process spawn on every tool
-# call. See lib-parse.sh for the measurement; the guard is the no-slash case.
 _HOOK_DIR="${0%/*}"; [ "$_HOOK_DIR" = "$0" ] && _HOOK_DIR="."
 . "$_HOOK_DIR/lib-parse.sh"
 parse_all
@@ -37,9 +35,7 @@ BASE=${FILE_N##*/}
 
 # Keyed on names, which is why planning-protocol §3 makes them normative — a hook
 # cannot tell an index from a phase by reading it. Numbers are a second copy of
-# the template headers; a suite assertion pins them together. GOVERNANCE.md and
-# SESSION-RITUAL.md have no template: they are budgeted only because they are
-# where banned content lands once the index stops accepting it.
+# the template headers; a suite assertion pins them together.
 #
 # REMEDY is the half that matters. "Over budget" alone tells a session to compress
 # prose, which is the wrong repair for every file here.
@@ -52,21 +48,15 @@ case "$BASE" in
   INDEX.md)
     BUDGET=100
     REMEDY="An index tracks; it does not narrate. What landed is in git log, binding rulings go to Docs/Decisions/ — a 'Session history' or 'What landed' section does not belong here at all." ;;
-  GOVERNANCE.md)
-    BUDGET=60
-    REMEDY="Governance holds stable rules, not state. Anything that changes as work proceeds belongs in INDEX.md's phase table." ;;
-  SESSION-RITUAL.md)
-    BUDGET=40
-    REMEDY="A ritual is a procedure — open, check, close. If it has grown it is carrying state that belongs in INDEX.md." ;;
   phase-*.md)
     BUDGET=200
     REMEDY="A phase over budget is a phase too large, not prose too loose. Split it, where each half has its own exit criterion, and delete superseded scope rather than keeping it struck through." ;;
-  CODEMAP.md|CODE-MAP.md)
-    BUDGET=300
-    REMEDY="Roles, not histories. How it got that way is in the commits; mechanism is in the source." ;;
   Backlog.md|Deferred.md)
     BUDGET=200
     REMEDY="Open items only, five lines each. Landed entries are deleted in the pass that closes them." ;;
+  CODEMAP.md)
+    BUDGET=300
+    REMEDY="Roles, not histories. How it got that way is in the commits; mechanism is in the source." ;;
   *)
     # A bare .md in Plan/ is a single-file plan, which §3 still allows for small work.
     case "$FILE_N" in

@@ -76,18 +76,6 @@ section() {
 # is no way to derive it from the sections themselves, so a new hook or a new
 # section needs a row added here too. `__all__` means "run everything": the
 # suite's own logic is the one file no narrower slice can vouch for itself.
-#
-#   hooks/guard.sh                                  guard (all four sections)
-#   hooks/context-watch.sh, assets/statusline.mjs    context-watch, status line
-#   hooks/session-start.py|.sh, hooks/core.md        session-start, tier-2 reviewer notice
-#   hooks/budget.sh                                  budget
-#   hooks/post-push.sh                               post-push
-#   hooks/onboarding.py                              onboarding
-#   hooks/selfheal.py                                self-heal
-#   hooks/py.sh                                       py.sh
-#   hooks/hooks.json, .claude-plugin/*, agents/*,
-#     skills/*, commands/*, assets/templates/*        consistency
-#   tests/suite.sh                                    everything
 map_changed_file() {
   case "$1" in
     hooks/guard.sh)
@@ -98,8 +86,6 @@ map_changed_file() {
       echo "session-start|tier-2 reviewer notice" ;;
     hooks/budget.sh)
       echo "budget" ;;
-    hooks/post-push.sh)
-      echo "post-push" ;;
     hooks/onboarding.py)
       echo "onboarding" ;;
     hooks/selfheal.py)
@@ -518,59 +504,8 @@ case "$WT3" in
 esac
 
 }
-section "post-push" && {
-# Advisory: four cases — it fires, it stays quiet, it fails gracefully, and it
-# refuses the one state it cannot report honestly. post-push.sh must always exit
-# 0 (PostToolUse cannot block a call that already ran) and print nothing unless
-# it has something to say; a stray byte here is injected context on every Bash
-# call in the session.
-pp() {
-  local mode="$1" name="$2" json="$3" dir="$4" out got
-  out=$(printf '%s' "$json" | (cd "$dir" && bash "$HOOKS/post-push.sh") 2>/dev/null)
-  got=$?
-  PP_OUT=$out
-  if [ "$got" != 0 ]; then
-    bad "$name" "exit $got — this hook must never block"
-  elif [ "$mode" = quiet ] && [ -n "$out" ]; then
-    bad "$name" "expected silence, got: ${out:0:90}"
-  elif [ "$mode" = speaks ] && [ -z "$out" ]; then
-    bad "$name" "expected a reminder, got nothing"
-  else
-    ok "$name"
-  fi
-}
-
-PP=$(mktemp -d) || { bad "post-push fixtures" "mktemp -d failed"; PP=; }
-if [ -n "$PP" ] && [ -d "$PP" ]; then
-  ( cd "$PP" && git init -q . && git config user.email t@t && git config user.name t \
-    && printf 'x\n' > a.txt && git add a.txt && git commit -q -m init ) >/dev/null 2>&1
-
-  pp speaks "speaks after a push" '{"tool_input":{"command":"git push"}}' "$PP"
-  # The consumer's contract, parsed rather than pattern-matched: output that
-  # looks right but is not valid JSON gets discarded silently by Claude Code.
-  # And it must carry the SHA, which is the whole point of the reminder.
-  PP_SHA=$(git -C "$PP" rev-parse HEAD 2>/dev/null)
-  printf '%s' "$PP_OUT" | bash py.sh -c '
-import json,sys
-d=json.load(sys.stdin)["hookSpecificOutput"]
-assert d["hookEventName"]=="PostToolUse", d
-assert sys.argv[1] in d["additionalContext"], "reminder does not name the SHA"
-' "$PP_SHA" >/dev/null 2>&1 && ok "emits PostToolUse JSON naming the pushed SHA" \
-    || bad "emits PostToolUse JSON naming the pushed SHA" "got: ${PP_OUT:0:120}"
-
-  pp quiet "silent on a command that is not a push" '{"tool_input":{"command":"git status"}}' "$PP"
-  # A push aimed elsewhere would be reported with this repo's SHA — a CI pointer
-  # to a commit that was never pushed. Silence beats a confident wrong answer.
-  pp quiet "silent for a push aimed at another repo via -C" \
-     '{"tool_input":{"command":"git -C /other/repo push"}}' "$PP"
-  pp quiet "silent and exit 0 on an unparseable payload" 'not json at all' "$PP"
-
-  rm -rf "$PP"
-fi
-
-}
 section "budget" && {
-# Like post-push.sh, always exit 0 and print nothing unless it has something to
+# Always exit 0 and print nothing unless it has something to
 # say. TMPDIR is redirected into the fixture: the ratchet keeps state there, so
 # without it the suite would read and write the developer's real marks.
 BG=$(mktemp -d) || { bad "budget fixtures" "mktemp -d failed"; BG=; }
@@ -582,9 +517,9 @@ if [ -n "$BG" ] && [ -d "$BG" ]; then
   # fixture path silently fails to be written and budget.sh exits 0 on a missing
   # file, which reads as "stayed quiet, correctly".
   mklines() {
-    local n=$1 f=$2 s="" i=1
+    local n=$1 f=$2 line=${3:-x} s="" i=1
     mkdir -p "$(dirname "$f")" 2>/dev/null
-    while [ "$i" -le "$n" ]; do s="${s}x
+    while [ "$i" -le "$n" ]; do s="${s}${line}
 "; i=$((i+1)); done
     printf '%s' "$s" > "$f"
   }
@@ -632,18 +567,12 @@ assert d["additionalContext"]
   # the only budget the operator can move. The fat file below is ~7200, over the
   # 5000 default.
   HO="$BG/Docs/Handoff/2026-09-11/resident-core-prune.md"
-  fatlines() {
-    local n=$1 f=$2 s="" i=1
-    mkdir -p "$(dirname "$f")" 2>/dev/null
-    while [ "$i" -le "$n" ]; do s="${s}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-"; i=$((i+1)); done
-    printf '%s' "$s" > "$f"
-  }
-  fatlines 400 "$HO"
+  FAT=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  mklines 400 "$HO" "$FAT"
   bg speaks "warns when a handoff crosses its token budget" "$HO"
   # Raising it with the override must silence exactly that file.
   HO2="$BG/Docs/Handoff/2026-09-11/raised.md"
-  fatlines 400 "$HO2"
+  mklines 400 "$HO2" "$FAT"
   OUT=$(printf '{"tool_input":{"file_path":"%s"}}' "$HO2"     | TMPDIR="$BG/state" CLAUDE_HANDOFF_DOC_TOKENS=20000 bash "$HOOKS/budget.sh" 2>/dev/null)
   [ -z "$OUT" ] && ok "CLAUDE_HANDOFF_DOC_TOKENS raises the handoff budget"     || bad "CLAUDE_HANDOFF_DOC_TOKENS raises the handoff budget" "expected silence, got: ${OUT:0:120}"
 
@@ -651,15 +580,15 @@ assert d["additionalContext"]
   # as a symlink and the write would truncate its target. The mark is created BY
   # the hook and never recomputed here — an assertion that reimplements the key
   # keeps passing after the key changes, which this repo has shipped before.
-  RIT="$BG/Docs/Plan/topic/GOVERNANCE.md"
+  RIT="$BG/Docs/Plan/sym/INDEX.md"
   VICTIM="$BG/victim.txt"
   printf 'must survive\n' > "$VICTIM"
-  mklines 100 "$RIT"
+  mklines 150 "$RIT"
   printf '{"tool_input":{"file_path":"%s"}}' "$RIT" \
     | TMPDIR="$BG/symstate" bash "$HOOKS/budget.sh" >/dev/null 2>&1
   MARKF=$(ls "$BG/symstate/my-claude-setup-budget"/* 2>/dev/null | head -1)
   if [ -n "$MARKF" ] && rm -f "$MARKF" && ln -s "$VICTIM" "$MARKF" 2>/dev/null; then
-    mklines 200 "$RIT"
+    mklines 250 "$RIT"
     printf '{"tool_input":{"file_path":"%s"}}' "$RIT" \
       | TMPDIR="$BG/symstate" bash "$HOOKS/budget.sh" >/dev/null 2>&1
     [ "$(cat "$VICTIM" 2>/dev/null)" = "must survive" ] \
@@ -724,26 +653,25 @@ if [ -n "$CWH" ] && [ -d "$CWH" ]; then
   # actually reads — not merely that some JSON came out. Then the ratchet: a
   # later batch still short of the budget stays silent.
   write_state "$SID1" 420000 1000000 42
-  cw speaks "heads-up at 80% of the budget" "$(sidjson "$SID1")"
-  printf '%s' "$CW_OUT" | bash py.sh -c '
+  OUT=$(printf '%s' "$(sidjson "$SID1")" | HOME="$CWH" USERPROFILE="$CWH" bash context-watch.sh 2>/dev/null)
+  printf '%s' "$OUT" | bash py.sh -c '
 import json,sys
 d=json.load(sys.stdin)["hookSpecificOutput"]
 assert d["hookEventName"]=="PostToolBatch", d
 assert "nearing the 500k handoff budget" in d["additionalContext"], d
-' >/dev/null 2>&1 && ok "the heads-up carries hookSpecificOutput.hookEventName and names the budget" \
-    || bad "the heads-up carries hookSpecificOutput.hookEventName and names the budget" "got: ${CW_OUT:0:120}"
+' >/dev/null 2>&1 && ok "heads-up at 80% of the budget, as hookSpecificOutput with hookEventName" \
+    || bad "heads-up at 80% of the budget, as hookSpecificOutput with hookEventName" "got: ${OUT:0:120}"
   write_state "$SID1" 480000 1000000 48
   cw quiet "the heads-up is not repeated on the next batch" "$(sidjson "$SID1")"
 
   # At the budget the directive follows even though the heads-up already fired,
-  # and repeats once the 5% bucket advances but not within it.
+  # and repeats once the 5% bucket advances.
   write_state "$SID1" 520000 1000000 52
   OUT=$(printf '%s' "$(sidjson "$SID1")" | HOME="$CWH" USERPROFILE="$CWH" bash context-watch.sh 2>/dev/null)
   case "$OUT" in
     *"past the 500k handoff budget"*) ok "directive at the budget, after the heads-up" ;;
     *) bad "directive at the budget, after the heads-up" "got: ${OUT:0:160}" ;;
   esac
-  cw quiet "the directive is silent within the same 5% bucket" "$(sidjson "$SID1")"
   write_state "$SID1" 600000 1000000 60
   cw speaks "the directive repeats once the bucket advances" "$(sidjson "$SID1")"
 
@@ -840,7 +768,6 @@ assert not o.notice(), "nagged a user who had already onboarded"
 o.MARKER = tmp / "c"
 o._missing_companions = lambda c: []
 o._unapplied_settings = lambda c: []
-o._legacy_artifacts = lambda c: []
 assert not o.notice(), "spoke up with nothing to report"
 assert o._shown() == o.MAX_SHOWS
 ' >/dev/null 2>&1 && ok "notice repeats up to MAX_SHOWS, respects legacy marker, silent when set up" \
@@ -915,9 +842,7 @@ os.environ['USERPROFILE'] = str(home); os.environ['HOME'] = str(home)
 cache = home / '.claude/plugins/cache/my-claude-setup/my-claude-setup'
 old, new = cache / '1.9.0', cache / '1.10.0'
 for d in (old, new):
-    (d / 'assets').mkdir(parents=True); (d / 'hooks').mkdir(parents=True)
-    (d / 'hooks/guard.sh').write_text('identical in both releases')
-(old / 'hooks/core.md').write_text('old'); (new / 'hooks/core.md').write_text('new')
+    (d / 'assets').mkdir(parents=True)
 (new / 'assets/statusline-launcher.mjs').write_text('export default 1')
 (new / 'CHANGELOG.md').write_text('## [1.10.0]\n### Added\n- **Shiny thing** - x\n## [1.9.0]\n### Added\n- **Old thing**\n')
 (home / '.claude/plugins/installed_plugins.json').write_text(json.dumps(
@@ -937,8 +862,6 @@ cmd = cfg['statusLine']['command']
 second = selfheal.heal()
 
 ok = all([
-    'hooks/core.md (changed)' in first,       # reports what moved
-    'guard.sh' not in first,                  # and only what moved
     'statusline.mjs' in cmd,                  # repointed off the pinned path
     '1.0.0' not in cmd,
     (home / '.claude/statusline.mjs').is_file(),
@@ -952,8 +875,8 @@ ok = all([
 shutil.rmtree(home, ignore_errors=True)
 sys.exit(0 if ok else 1)
 " >/dev/null 2>&1 \
-  && ok "on a version change: reports what's new and the diff, repairs, prunes, says it once" \
-  || bad "on a version change: reports what's new and the diff, repairs, prunes, says it once"
+  && ok "on a version change: reports what's new, repairs, prunes, says it once" \
+  || bad "on a version change: reports what's new, repairs, prunes, says it once"
 
 # The settings.json a user actually has may be malformed or BOM-prefixed, and a
 # BOM makes a healthy config look absent. One fixture, three payloads: three
@@ -968,8 +891,7 @@ def run(payload, bom=False):
     cache = home / '.claude/plugins/cache/my-claude-setup/my-claude-setup'
     old, new = cache / '1.9.0', cache / '1.10.0'
     for d in (old, new):
-        (d / 'assets').mkdir(parents=True); (d / 'hooks').mkdir(parents=True)
-        (d / 'hooks/guard.sh').write_text('identical in both releases')
+        (d / 'assets').mkdir(parents=True)
     (new / 'assets/statusline-launcher.mjs').write_text('export default 1')
     (home / '.claude/plugins/installed_plugins.json').write_text(json.dumps(
         {'plugins': {'my-claude-setup@my-claude-setup': [
@@ -1015,16 +937,13 @@ done
 # whether the hook is still wired at all: point a command somewhere else, or
 # delete it, and the matcher keeps it green while nothing runs. So assert the
 # commands too, and that every registered command resolves to a file that
-# exists — a path typo in hooks.json is silent at runtime. The same goes for a
-# top-level `modules` entry, which names a file relative to hooks/. None ships
-# today; 1.30.0 briefly shipped a dangling one. HOOKS_JSON points the check at a
-# copy, which is how its failure on a bogus entry was confirmed by hand.
+# exists — a path typo in hooks.json is silent at runtime.
 bash py.sh -c '
 import json,os,sys
-doc=json.load(open(os.environ.get("HOOKS_JSON","hooks.json")))
+doc=json.load(open("hooks.json"))
 h=doc["hooks"]
-want={("PreToolUse",0):"guard.sh",("PostToolUse",0):"post-push.sh",
-      ("PostToolUse",1):"budget.sh",("PostToolBatch",0):"context-watch.sh",
+want={("PreToolUse",0):"guard.sh",("PostToolUse",0):"budget.sh",
+      ("PostToolBatch",0):"context-watch.sh",
       ("SessionStart",0):"session-start.sh"}
 bad=[]
 for (event,i),script in want.items():
@@ -1044,13 +963,9 @@ for event,entries in h.items():
             rel=cmd.strip(chr(34)).split("${CLAUDE_PLUGIN_ROOT}/",1)[-1]
             if not os.path.exists(os.path.join("..",rel)):
                 bad.append("%s[%d] points at a missing file: %s"%(event,i,rel))
-for m in doc.get("modules",[]):
-    rel=m.get("path","") if isinstance(m,dict) else m
-    if not isinstance(rel,str) or not rel or not os.path.isfile(rel):
-        bad.append("modules entry points at a missing file: %r"%(m,))
 sys.exit(0 if not bad else 1)
-' >/dev/null 2>&1 && ok "every hooks.json command names the script it claims, and it and every module exist" \
-  || bad "every hooks.json command names the script it claims, and it and every module exist"
+' >/dev/null 2>&1 && ok "every hooks.json command names the script it claims, and it exists" \
+  || bad "every hooks.json command names the script it claims, and it exists"
 
 # project-docs names the template header as the single source of truth for every
 # line budget, and budget.sh necessarily holds a second copy — a hook cannot read
@@ -1203,8 +1118,8 @@ section "status line" && {
 # read what it produced; they never recompute its logic.
 SL="../assets/statusline.mjs"
 if command -v node >/dev/null 2>&1 && [ -f "$SL" ]; then
-  # statusline.mjs attempts a debug read against the ambient home on every
-  # invocation, so HOME is overridden for every call below.
+  # HOME is overridden for every call below so the sensor never writes into the
+  # developer's real cache.
   SLHOME=$(mktemp -d) || { bad "status line fixtures" "mktemp -d failed"; SLHOME=; }
   sl() { printf '%s' "$1" | USERPROFILE="$SLHOME" HOME="$SLHOME" node "$SL" 2>/dev/null; }
   sl_exit() { printf '%s' "$1" | USERPROFILE="$SLHOME" HOME="$SLHOME" node "$SL" >/dev/null 2>&1; echo $?; }

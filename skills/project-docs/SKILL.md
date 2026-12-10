@@ -1,17 +1,14 @@
 ---
 name: project-docs
 description: >
-  Use when a session is running long with work unfinished or is resuming one that was, when
-  recording why a decision was made, when writing down what an audit found and how it was
-  adjudicated, when bootstrapping a project's Docs tree, or when deciding whether that tree
-  is committed or kept local.
+  Use when a session runs long with work unfinished or resumes one that did, when recording a
+  decision or an audit's adjudication, and when setting up a project's Docs tree or deciding
+  whether it is committed.
 ---
 
 # Per-Project Docs
 
-**Write down what git cannot reconstruct. Nothing else.** Git records what changed, when, by
-whom, in what order. Documentation restating it is written once, read many times, stale
-within a month, and misleading once stale.
+**Write down what git cannot reconstruct. Nothing else.**
 
 ```
 Docs/
@@ -24,8 +21,7 @@ Docs/
 CHANGELOG.md                    at the repo root, committed, release-facing
 ```
 
-That is the whole tree. Anything a project must keep beyond it goes in that project's own
-`CLAUDE.md`, which is loaded every session — a folder of overrides is loaded by nobody.
+That is the whole tree; anything else a project must keep goes in its own `CLAUDE.md`.
 
 - **`Decisions/`** — the decision, the constraint that forced it, and *the option you
   rejected*. A diff shows the road taken; nothing shows the road refused, and that is what
@@ -41,10 +37,8 @@ That is the whole tree. Anything a project must keep beyond it goes in that proj
 
 ## Plan documents
 
-The names are normative: `budget.sh` keys its table on them and cannot tell an index from a
-phase by reading it. Work small enough to need no index stays one file,
-`Plan/YYYY-MM-DD-<topic>.md`. When to write a plan at all, what it may say, and how to execute
-one: `planning-protocol`.
+The names are normative: `budget.sh` keys its table on them. Work too small for an index stays
+one file, `Plan/YYYY-MM-DD-<topic>.md`. When and how to plan: `planning-protocol`.
 
 | File | Owns | Must not own |
 |-|-|-|
@@ -52,20 +46,12 @@ one: `planning-protocol`.
 | `phase-N.md` | current scope, exit criteria, rollback | superseded scope, backlog, anything another phase owns |
 | `BACKLOG.md` | open items, five lines each: what · why deferred · the trigger · one ref | a `Closed` section, a `History` section |
 
-**An index over budget is carrying a chronicle** — git holds what changed, the table holds
-what is owed. **A phase over budget is a phase too large**: split it, each half with its own
-exit criterion. **A backlog entry that lands is deleted in the pass that lands it.**
-
-**Superseded scope is deleted, and one line survives** in the index's locked decisions. Not
-struck through, not under an "original ruling" heading — that is how a 200-line phase becomes
-a 1,200-line one.
+**An index over budget is carrying a chronicle; a phase over budget is too large** — split it,
+each half with its own exit criterion. A backlog entry that lands is deleted in that pass.
+**Superseded scope is deleted**, one line surviving in the index's locked decisions — not
+struck through, not under an "original ruling" heading.
 
 ## Handoff
-
-**Watch your own context.** A `[context]` line arrives once as a heads-up near the handoff
-budget (`CLAUDE_HANDOFF_SOFT_PCT` moves it), carrying the status line's own fill, and again
-once you are past that budget, when it says the handoff is due. Short of the budget it is still
-a judgement against the objective, not a threshold to wait for.
 
 At each natural break, ask: does what the objective still needs fit cleanly in what is left,
 or is this session carrying enough stale output, dead ends and spent detail that a fresh one
@@ -92,22 +78,16 @@ is normative because `budget.sh` keys on it. Labelled lines and bullets, no head
 - **Every `Done` line names what proves it.** "Added tests" is not an entry; "added four
   notification tests, 40 pass" is. And **say what you did *not* do** — usually the line that
   stops the next session assuming the obvious step already happened.
-- **`Review rung` is not optional.** Without it a resumed session either re-reviews finished
-  work or commits work that never had its Tier-2 pass, and the second one is silent.
+- **`Review Tier` is not optional.** Without it a resumed session either re-reviews
+  finished work or commits work that never had its Tier-2 pass, and the second is silent.
 
 ## Sizing
 
-**Line budgets live in each template's header** — the single source of truth, so the numbers
-appear nowhere else. `budget.sh` warns after each write: once on crossing, again only when an
-edit worsens the overage. It never blocks.
-
-- **Decision entry** — decision · why, with the triggering incident · rejected alternative and
-  what ruled it out · mechanism as file and function, not code. 1–2 sentences each.
-- **Changelog entry** — `Added/Changed/Fixed/Removed`, one line per item. No narrative.
-
-**Reject:** commit messages pasted verbatim, audit findings inlined whole, a paragraph per file
-touched — and the three worst, all the same mistake of a document narrating its own past: a
-"session history" section, text kept struck through, closed items archived in place.
+Line budgets live in each template's header and nowhere else; `budget.sh` warns, never blocks.
+Decision entries: decision · why · rejected alternative · mechanism as file and function, 1–2
+sentences each. Changelog entries: one line per item, no narrative. **Reject** pasted commit
+messages, audit findings inlined whole, a paragraph per file touched, and any "session
+history" section.
 
 ## Local by default
 
@@ -118,15 +98,10 @@ touched — and the three worst, all the same mistake of a document narrating it
 /Docs/
 ```
 
-Three traps, all verified with `git check-ignore -v`:
-
-- **It does not untrack anything.** Files already committed stay tracked. `git ls-files --
-  Docs` tells you; `git rm --cached -r -- Docs/` is the fix and it **deletes them from the
-  remote on the next push**. Never run it unprompted.
-- **It is not a privacy remediation.** Anything pushed is in history and every clone.
-- **On Windows and macOS it also matches `docs/`** — `core.ignorecase=true` is the default and
-  anchoring does not help. That is where published doc sites live; on a collision the site
-  wins.
+Traps: it **does not untrack** files already committed (`git rm --cached -r -- Docs/` fixes
+that and deletes them from the remote on the next push — never run it unprompted); it is **not
+a privacy remediation**, since anything pushed is in history; and on Windows and macOS it also
+matches `docs/`, where published doc sites live.
 
 In a monorepo, one anchored line per package (`/packages/foo/Docs/`).
 
@@ -141,21 +116,10 @@ project's `CLAUDE.md`, or the next session helpfully re-adds the rule:
 
 ## Templates
 
-In `${CLAUDE_PLUGIN_ROOT}/assets/templates/`:
-
-| Template | Destination |
-|-|-|
-| `project-CLAUDE.md` | `<project>/CLAUDE.md` |
-| `decision-entry.md` | `Docs/Decisions/YYYY-MM-DD.md` |
-| `plan-index.md` | `Docs/Plan/<topic>/INDEX.md` |
-| `plan-phase.md` | `Docs/Plan/<topic>/phase-N-<slug>.md` |
-| `backlog.md` | `Docs/Plan/BACKLOG.md` |
-| `codemap.md` | `Docs/CODEMAP.md` |
-| `changelog-entry.md` | `<project>/CHANGELOG.md` |
-| `handoff.md` | `Docs/Handoff/<YYYY-MM-DD>/<slug>.md` |
-| `Docs-skeleton/` | `<project>/Docs/` — copy wholesale |
-
-`/setup` places `project-CLAUDE.md` and `Docs-skeleton/`. The rest are written on first use —
-unfilled boilerplate is the first thing to go stale.
+In `${CLAUDE_PLUGIN_ROOT}/assets/templates/`: `project-CLAUDE.md`, `decision-entry.md`,
+`plan-index.md`, `plan-phase.md`, `backlog.md`, `codemap.md`, `changelog-entry.md`, `handoff.md`
+— each named for the file it becomes — and `Docs-skeleton/`, copied wholesale to
+`<project>/Docs/`. `/setup` places `project-CLAUDE.md` and `Docs-skeleton/`; the rest are
+written on first use, because unfilled boilerplate is the first thing to go stale.
 
 **Already have `Doclog/`?** Same tree, older name. Keep it. New projects get `Decisions/`.

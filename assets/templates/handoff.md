@@ -27,7 +27,7 @@ Open questions:
 • <a decision not yet made, and who makes it>
 
 Blocked by: <including pre-existing breakage the next session will walk into>
-Review rung: <1 own-diff | 2 reviewer | 3 audit — and what it still owes>
+Review Tier: <1 own-diff | 2 reviewer | 3 audit — and what it still owes>
 Working from: <absolute path>
 
 Artifacts:

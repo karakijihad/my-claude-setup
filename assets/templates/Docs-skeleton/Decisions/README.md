@@ -13,6 +13,3 @@ Format per file: see the `decision-entry.md` template.
 road refused, and that is what gets re-litigated later.
 
 **An audit is not a decision.** Audits live in `../Audit/`. Accepted decisions live here.
-
-*(Previously named `Doclog/`. If a project still uses that name, keep it — renaming an
-append-only history buys nothing.)*
