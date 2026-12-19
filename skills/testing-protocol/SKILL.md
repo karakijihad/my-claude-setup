@@ -9,12 +9,13 @@ description: >
 
 ## Test first
 
-From **Tier 2 upward**, write the failing test before the code: work that earns an independent
-reviewer earns a failing test first. On the **fast path**, run the code, confirm it works,
-commit.
+When a change needs a lasting test (below), write it first and watch it fail. Every other
+change, at any Tier, is verified by running it and pasting the output; no permanent test is
+owed for it.
 
-A test is **required** at any Tier for: a bug fix (a regression test that fails without the
-fix), anything touching auth, payments or data persistence, and public API surface.
+A lasting test is **required** for: a bug that could come back unnoticed (a regression test
+that fails without the fix), anything touching auth, secrets, payments, deletion or data
+persistence, and public API surface. Reuse or extend an existing test before adding one.
 
 ## What earns a test
 

@@ -5,6 +5,15 @@ file — see `git log --grep="bump to"`.
 
 ---
 
+## [1.34.1] — 2026-12-19
+
+### Changed
+
+- **A lasting test only where it earns one.** Test first no longer applies to every Tier 2
+  change: a permanent test is owed for a bug that could come back unnoticed, for auth, secrets,
+  payments, deletion, data persistence and public API surface, and an existing test is reused
+  or extended first. Everything else is verified by running it and pasting the output.
+
 ## [1.34.0] — 2026-12-19
 
 ### Removed
