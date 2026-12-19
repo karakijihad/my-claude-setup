@@ -6,17 +6,15 @@ description: >
 
 # Agent Protocol
 
-**Dispatch.** Send parallel agents in a single message, one per file set. Never edit a file an
+**Dispatch.** Parallel agents go out in one message, one per file set. Never edit a file an
 agent holds: the merge has no git behind it.
 
-**Type, model, effort.** Code, research and test runs go to `my-claude-setup:worker`; advice
-to `my-claude-setup:advisor`, which never writes code. `general-purpose` has no effort of its
-own; don't delegate to it. The session-start line names both models and what to pass; the Agent
-tool's `model` takes only an alias and overrides the id in settings, so the worker usually goes
-out with none. Both cards run at effort high, fixed. A job that needs a stronger model: ask the
-operator first. A model the operator names applies to that dispatch only; one they want from
-now on goes into `.claude/settings.local.json`. Announce each dispatch in one line, model and
-effort included.
+**Type and model.** Code, research and test runs go to `my-claude-setup:worker`; advice to
+`my-claude-setup:advisor`, which never writes code. Not `general-purpose`: it has no effort of
+its own. The session-start line names both models and what to pass. A job that needs a stronger
+model: ask the operator first. A model the operator names applies to that dispatch only; one
+they want from now on goes into `.claude/settings.local.json`. Announce each dispatch in one
+line, model included.
 
 ## The brief
 
@@ -44,12 +42,10 @@ file-list fields.
 ```
 
 `done` requires pasted verify output; couldn't run it is `partial`, needing something you
-don't have is `blocked`. Nothing enforces this shape but you.
+don't have is `blocked`.
 
 ## Reading reports
 
 Read each report's verify output before dispatching anything that depends on it. `Changed:
 none` is the agent's own claim — `git status` costs nothing. Non-trivial assumptions go to the
 user before the commit, not after.
-
-With a written plan, `superpowers:subagent-driven-development` owns the execution loop.

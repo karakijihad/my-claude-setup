@@ -21,9 +21,8 @@ description: >
 
 ## Before a commit
 
-**No secrets in the diff.** `guard.sh` scans the staged diff for value-shaped secrets, but it
-is pattern-based — read the diff yourself. A secret that was ever committed must be rotated,
-not just removed.
+**No secrets in the diff.** Read the staged diff yourself before committing; no hook does it
+for you. A secret that was ever committed must be rotated, not just removed.
 
 ## CI
 

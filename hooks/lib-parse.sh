@@ -10,8 +10,8 @@
 # Goes through py.sh rather than naming `python`/`python3`, for the reason py.sh
 # documents: on Windows those names are usually 0-byte Store stubs that exist on
 # PATH and exit 9009 without running. A `command -v` existence check finds one,
-# this parser then returns "" for every field, and guard.sh reads that as a tool
-# call with no command and no file_path — silently skipping every check it makes.
+# this parser then returns "" for every field, and budget.sh reads that as a call
+# with no file_path — silently skipping its check.
 
 # Notes every hook shares, kept here once. `${0%/*}`/`${BASH_SOURCE[0]%/*}`, not
 # `$(dirname ...)`: dirname is a process spawn per tool call (0.4-1.4s under

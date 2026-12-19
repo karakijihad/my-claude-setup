@@ -44,8 +44,6 @@ Two groups, and the split is the point.
 claude plugin install feature-dev@claude-plugins-official       # the Tier-2 reviewer
 claude plugin install trio@trio-cc                              # Tier-3 audit, and consults for advice
 claude plugin install security-guidance@claude-plugins-official # Tier-3 security pass
-claude plugin install superpowers@claude-plugins-official       # process on larger tasks only
-claude plugin install context7@claude-plugins-official          # version-sensitive APIs
 claude plugin install playwright@claude-plugins-official        # interactive/rendering changes
 ```
 
@@ -53,7 +51,6 @@ claude plugin install playwright@claude-plugins-official        # interactive/re
 
 ```bash
 claude plugin install frontend-design@claude-plugins-official
-claude plugin install ralph-loop@claude-plugins-official
 claude plugin install firecrawl@claude-plugins-official
 ```
 
@@ -75,6 +72,7 @@ and stop — this command is idempotent.
 |-|-|-|
 | `permissions.defaultMode` | `"auto"` | |
 | `permissions.allow` | union with `["Bash(git:*)", "Bash(ls:*)", "Bash(node:*)", "Bash(npm:*)", "Bash(pnpm:*)", "Bash(python:*)", "Bash(xargs grep:*)"]` | Fewer prompts on what a normal session runs constantly. **Read the note below.** |
+| `permissions.deny` | union with `["Edit(**/.env)", "Edit(**/.env.*)", "Edit(**/.git/**)", "Edit(**/package-lock.json)", "Edit(**/yarn.lock)", "Edit(**/pnpm-lock.yaml)"]` | Protected files: secrets, git internals and lockfiles (the package manager writes those). Native rules, so they cost nothing per tool call and cannot time out. `Edit` rules cover every built-in tool that edits files. They also hold `.env.example`; edit that one by hand |
 | `effortLevel` | `"high"` | |
 | `env.CLAUDE_CODE_SUBAGENT_MODEL` | `"sonnet"`, only if absent | Subagent model — an alias, or a full id such as `claude-sonnet-5-5` to pin one release. A repo overrides it in `.claude/settings.local.json` |
 | `env.CLAUDE_ADVISOR_MODEL` | `"fable"`, only if absent | The advisor's model, overridable the same way |
@@ -109,7 +107,7 @@ plugin. Merge into `env` (all values are strings):
 | `ENABLE_STOP_REVIEW` | `"0"` | The duplicate. `core.md` already ends every code task on a review Tier |
 | `ENABLE_SECURITY_REMINDER` | `"0"` | Injects a reminder every prompt; the core's review ladder already covers it |
 | `ENABLE_COMMIT_REVIEW` | `"1"` | **Keep.** An LLM review of the real staged diff, at the moment it matters. Nothing else here does this |
-| `ENABLE_PATTERN_RULES` | `"1"` | **Keep.** Pure regex, no model call. Catches what `guard.sh` doesn't |
+| `ENABLE_PATTERN_RULES` | `"1"` | **Keep.** Pure regex, no model call |
 | `MAX_COMMIT_REVIEWS_PER_SESSION` | `"5"` | Bounds the one that stays |
 
 Explain the trade before writing. If the user would rather keep everything on, skip this section

@@ -2,7 +2,7 @@
 # PostToolUse (Write|Edit — keep hooks.json's matcher in sync). Never blocks.
 #
 # Warns when a project doc outgrows the budget in its template header. PostToolUse
-# rather than guard.sh because an Edit payload carries only two strings, so the
+# rather than PreToolUse because an Edit payload carries only two strings, so the
 # resulting line count is knowable only after the write.
 #
 # THE RATCHET IS THE DESIGN: warn on the first crossing, again only when an edit
@@ -22,7 +22,7 @@ _HOOK_DIR="${0%/*}"; [ "$_HOOK_DIR" = "$0" ] && _HOOK_DIR="."
 parse_all
 [ -z "$FILE" ] && exit 0
 
-FILE_N=${FILE//\\//}   # Windows payloads are backslash-delimited; guard.sh does the same.
+FILE_N=${FILE//\\//}   # Windows payloads are backslash-delimited.
 
 # Both spellings: file_path is normally absolute, but a relative one has no
 # leading separator and would otherwise be waved through.

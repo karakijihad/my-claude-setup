@@ -7,13 +7,11 @@ description: >
 
 # Testing & Verification Protocol
 
-## Where TDD takes over
+## Test first
 
-`superpowers:test-driven-development` (no production code without a failing test first) applies
-from **Tier 2 upward** — work that earns an independent reviewer earns a failing test first.
-On the **fast path** — under ~50 lines, clear intent, nothing sensitive — TDD is not invoked:
-run the code, confirm it works, commit. Two skills disagreeing on one change means the Tier is
-wrong, not that either is broken.
+From **Tier 2 upward**, write the failing test before the code: work that earns an independent
+reviewer earns a failing test first. On the **fast path**, run the code, confirm it works,
+commit.
 
 A test is **required** at any Tier for: a bug fix (a regression test that fails without the
 fix), anything touching auth, payments or data persistence, and public API surface.

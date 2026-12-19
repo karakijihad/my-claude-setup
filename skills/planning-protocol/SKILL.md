@@ -59,10 +59,9 @@ Directly under it, verbatim — a pointer, never a copy of the scouting rules be
 > condition in `my-claude-setup:planning-protocol`, "Executing". The plan is older than the code.
 ```
 
-**This overrides `superpowers:writing-plans` on document shape.** Take its scope check,
-right-sizing, no-placeholders rule and self-review. Not "assume the engineer has zero context"
-or inline code per step — those build a standalone document, wrong for a file read across
-many sessions.
+**Before showing a plan:** check its scope, size each phase so it fits one context, leave no
+placeholder, and review it yourself. Don't write it for an engineer with zero context or inline
+code per step — that builds a standalone document, wrong for a file read across many sessions.
 
 ## Executing
 

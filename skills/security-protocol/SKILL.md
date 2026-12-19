@@ -13,10 +13,10 @@ agent rules no general reviewer covers.
 
 ## Escalate
 
-A change touching auth, credentials, secrets, payments, migrations, deletion, or an endpoint
-taking untrusted input goes to Tier 3 — `trio:trio-audit`, with `security-guidance` running
-alongside it as the security pass. If either isn't installed, say so once and review the diff
-for those risks yourself; silently skipping the Tier is the failure.
+Auth, credentials, secrets, payments, migrations, deletion or an endpoint taking untrusted
+input is Tier 3: `trio:trio-audit`, with `security-guidance` alongside. If either is missing,
+say so once and review the diff for those risks yourself; silently skipping the Tier is the
+failure.
 
 ## Agent and tool authority
 

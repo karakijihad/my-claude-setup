@@ -5,6 +5,39 @@ file — see `git log --grep="bump to"`.
 
 ---
 
+## [1.33.0] — 2026-12-19
+
+### Removed
+
+- **No hook runs before a command or an edit any more.** `guard.sh` is gone: on a busy machine it
+  timed out (up to 20 s) before the call ran, and a hook that times out blocks nothing. `/setup`
+  now writes permission deny rules for `.env*`, `.git/` and the npm, yarn and pnpm lockfiles,
+  which cost nothing per call (they also cover `.env.example`, which `guard.sh` let through);
+  destructive commands are left to auto mode, secrets in commits to `security-guidance`.
+- **No context hook after every batch of tool calls.** `context-watch.sh` and its `[context]`
+  lines are gone, since Claude Code compacts on its own. The status line writes no state file, and
+  `CLAUDE_HANDOFF_PCT`, `CLAUDE_HANDOFF_BUDGET` and `CLAUDE_HANDOFF_SOFT_PCT` do nothing now.
+- **No first-run notice and no branch line at session start.** Claude Code already shows the
+  branch.
+- **`superpowers` and `context7` leave the companion roster**, and `ralph-loop` the tools list.
+
+### Changed
+
+- **A shorter core with two new rules.** Advice current models follow anyway is cut. Added:
+  research how others solve a problem before major work, and a second finding on the same code
+  means stop patching and design against the full list of what it must satisfy.
+- **The protocol skills keep their own flows and drop the rest.** No pointers to `superpowers`;
+  `git-protocol` no longer leans on a hook to scan the staged diff.
+
+### Fixed
+
+- **Forked sessions get the core.** A `--fork-session` start fires session start with its own
+  source, which the hook did not match, so a fork ran with none of the rules.
+- **Session start no longer follows a symlink out of the repo** when it seeds
+  `.claude/settings.local.json`.
+- **The README's Tier 3 triggers match the core**: an endpoint taking untrusted input is one, a
+  release on its own is not.
+
 ## [1.32.0] — 2026-12-10
 
 ### Removed

@@ -35,8 +35,7 @@ An index over budget is carrying a chronicle that belongs in git log; delete it 
 compress it. A phase over budget is a phase too large; split it. Superseded scope is
 deleted outright, with one line surviving in the index's locked decisions.
 
-The `planning-protocol` skill owns this layout and **overrides `superpowers:writing-plans` on
-document shape** — take that skill's scope check, right-sizing and no-placeholders rule,
-not its "assume the engineer has zero context" or its inlined code per step. Those build a
-standalone document, which is right for a one-shot handoff and wrong for a file read across
-many sessions.
+The `planning-protocol` skill owns this layout: a checked scope, phases sized to one context,
+no placeholders. Not a document written for an engineer with zero context, nor inlined code
+per step. Those build a standalone document, which is right for a one-shot handoff and wrong
+for a file read across many sessions.

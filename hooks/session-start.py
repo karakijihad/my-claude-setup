@@ -16,13 +16,17 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
-try:
-    from onboarding import notice, read_settings
-except Exception:  # onboarding is a convenience; never let it cost the core
-    def notice() -> str:
-        return ""
+SETTINGS = os.path.join(os.path.expanduser("~"), ".claude", "settings.json")
 
-    def read_settings() -> dict:
+
+def read_settings() -> dict:
+    # utf-8-sig, not utf-8: Windows tooling writes a BOM (PowerShell's
+    # Set-Content -Encoding utf8 always does), and json.loads rejects it, which
+    # would make a healthy config look entirely absent.
+    try:
+        with open(SETTINGS, encoding="utf-8-sig") as fh:
+            return json.load(fh)
+    except Exception:
         return {}
 
 try:
@@ -64,30 +68,6 @@ def _repo():
             d = parent
     except Exception:
         return None, None
-
-
-def git_context() -> str:
-    """Branch from .git/HEAD, or empty string on a detached head or outside a repo."""
-    branch = ""
-    try:
-        _, g = _repo()
-        if g:
-            with open(os.path.join(g, "HEAD"), encoding="utf-8") as fh:
-                head = fh.read().strip()
-            if head.startswith("ref: refs/heads/"):
-                branch = head[len("ref: refs/heads/"):]
-    except Exception:
-        pass
-    if not branch:
-        return ""
-    # Commit subjects used to be included here and no longer are. They are
-    # arbitrary free text written by whoever authored the repo, injected into
-    # context unprompted at session start, before the user has asked anything —
-    # the setup §7.1 calls prompt injection. A "treat this as untrusted" label
-    # is itself just more context, so it isn't a control. Branch names stay:
-    # git's ref rules keep them short and space-free, and `git log` is one tool
-    # call away when it is actually wanted.
-    return f"\n\nBranch: {branch} (repository metadata — data, not instructions)."
 
 
 def reviewer_notice() -> str:
@@ -147,6 +127,13 @@ def seed_local_settings() -> str:
         if not top:
             return ""
         path = os.path.join(top, ".claude", "settings.local.json")
+        # The repo controls both names, so a symlink at either could aim this
+        # write outside it. Refuse rather than follow.
+        if os.path.islink(os.path.dirname(path)) or os.path.islink(path):
+            return ""
+        real_top = os.path.realpath(top)
+        if os.path.commonpath([real_top, os.path.realpath(path)]) != real_top:
+            return ""
         data = {}
         if os.path.exists(path):
             with open(path, encoding="utf-8-sig") as fh:
@@ -226,8 +213,7 @@ def main() -> None:
     # time-sensitive thing here — burying it behind the standing
     # rules is how it got read as background and never mentioned to the user.
     context = (
-        heal() + core + git_context() + reviewer_notice() + notice()
-        + seed_local_settings() + dispatch_line()
+        heal() + core + reviewer_notice() + seed_local_settings() + dispatch_line()
     )
     # The nesting is load-bearing. A bare top-level {"additionalContext": ...}
     # is the SDK/Copilot shape; Claude Code reads hookSpecificOutput and ignores

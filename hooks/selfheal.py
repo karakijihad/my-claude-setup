@@ -55,7 +55,7 @@ def _debug(text: str) -> None:
 
 def _read_json(path):
     # utf-8-sig: Windows tooling writes a BOM, and plain utf-8 makes a healthy
-    # file look broken. Same reason onboarding.py reads settings this way.
+    # file look broken. Same reason session-start.py reads settings this way.
     with io.open(path, encoding="utf-8-sig") as fh:
         return json.load(fh)
 

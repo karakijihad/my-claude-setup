@@ -19,8 +19,8 @@ Run these first, in one batch. Read `${CLAUDE_PLUGIN_ROOT}` from the environment
 3. **Settings** — `~/.claude/settings.json`, read as `utf-8-sig` (a BOM makes a healthy
    config look absent). Take `enabledPlugins`, `env`, `statusLine`, `permissions.defaultMode`
    and `effortLevel`.
-4. **Companions** — which of the roster in `${CLAUDE_PLUGIN_ROOT}/hooks/onboarding.py`
-   (`COMPANIONS`) are enabled in `enabledPlugins`.
+4. **Companions** — which of the roster in `${CLAUDE_PLUGIN_ROOT}/commands/setup.md` (its
+   **Companions** block) are enabled in `enabledPlugins`.
 5. **This project** — whether `./CLAUDE.md` exists, which of `Docs/Decisions/ Audit/ Plan/
    Handoff/` exist, and whether `/Docs/` is in `./.gitignore`.
 6. **Models** — `CLAUDE_CODE_SUBAGENT_MODEL` and `CLAUDE_ADVISOR_MODEL`: the value in effect
@@ -36,22 +36,10 @@ broken.
 `ok` or `MISSING`. A hook whose script is absent is the only thing here worth flagging
 loudly — it fails open, so it is silent at runtime.
 
-**Continuity.** The four knobs, each with its effective value and where that value came
-from — an environment variable, `env` in settings.json, or the built-in default:
-
-| Knob | Controls | Default |
-|-|-|-|
-| `CLAUDE_HANDOFF_PCT` | when the handoff is due, as a percentage of the window | `50` |
-| `CLAUDE_HANDOFF_BUDGET` | the same threshold as an absolute token count; wins over the percentage when both are set | unset |
-| `CLAUDE_HANDOFF_SOFT_PCT` | when the one heads-up arrives, as a percentage of the window; ignored at or above the handoff threshold | 80% of the handoff threshold |
-| `CLAUDE_HANDOFF_DOC_TOKENS` | how long the written handoff may be, in estimated tokens | `5000` |
-
-Say plainly that the session is silent below the heads-up, gets it once, and past the handoff
-threshold gets the directive again on each further 5% of the window.
-
-Note whether `statusLine` in settings.json points at `~/.claude/statusline.mjs`. It is the
-only component the harness hands `context_window` to, so if it is absent or points into the
-plugin's own versioned directory, the continuity nudge has no sensor behind it — say so.
+**Handoff and status line.** `CLAUDE_HANDOFF_DOC_TOKENS` (how long a written handoff may be
+before `budget.sh` warns, default `5000`): its effective value and where it came from. Then
+whether `statusLine` points at `~/.claude/statusline.mjs`; one inside the plugin's own
+versioned directory goes stale on the next update, so say so.
 
 **Companions.** One line each: name, its one job, and enabled or not. A missing companion is
 worth one line naming the Tier it leaves empty, no more.
