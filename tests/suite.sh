@@ -3,8 +3,8 @@
 # line:
 #
 #   bash tests/suite.sh                 # everything
-#   bash tests/suite.sh budget          # only sections whose name contains "budget"
-#   bash tests/suite.sh budget "status line"   # several filters, OR'd together
+#   bash tests/suite.sh self-heal       # only sections whose name contains "self-heal"
+#   bash tests/suite.sh self-heal "status line"   # several filters, OR'd together
 #   bash tests/suite.sh --changed       # only sections covering files changed in
 #                                        # the working tree — see the map below
 #
@@ -15,7 +15,7 @@
 # gracefully, and any state transition that matters.
 
 # The suite lives in tests/ but runs from hooks/, and deliberately so: it drives
-# the hooks as scripts, and they resolve their own siblings — lib-parse.sh,
+# the hooks as scripts, and they resolve their own siblings —
 # py.sh, core.md — relative to themselves. Everything outside hooks/ is reached
 # as ../, which is the repo root.
 cd "$(dirname "$0")/../hooks" || exit 1
@@ -77,8 +77,6 @@ map_changed_file() {
       echo "status line" ;;
     hooks/session-start.py|hooks/session-start.sh|hooks/core.md)
       echo "session-start|tier-2 reviewer notice" ;;
-    hooks/budget.sh)
-      echo "budget" ;;
     hooks/selfheal.py)
       echo "self-heal" ;;
     hooks/py.sh)
@@ -264,112 +262,6 @@ case "$WT3" in
 esac
 
 }
-section "budget" && {
-# Always exit 0 and print nothing unless it has something to
-# say. TMPDIR is redirected into the fixture: the ratchet keeps state there, so
-# without it the suite would read and write the developer's real marks.
-BG=$(mktemp -d) || { bad "budget fixtures" "mktemp -d failed"; BG=; }
-if [ -n "$BG" ] && [ -d "$BG" ]; then
-  mkdir -p "$BG/state" "$BG/Docs/Plan/topic" "$BG/src"
-
-  # One write, not N appends: 300 file opens costs more on Windows than every
-  # hook call in this block put together. mkdir first — without it a nested
-  # fixture path silently fails to be written and budget.sh exits 0 on a missing
-  # file, which reads as "stayed quiet, correctly".
-  mklines() {
-    local n=$1 f=$2 line=${3:-x} s="" i=1
-    mkdir -p "$(dirname "$f")" 2>/dev/null
-    while [ "$i" -le "$n" ]; do s="${s}${line}
-"; i=$((i+1)); done
-    printf '%s' "$s" > "$f"
-  }
-
-  # bg <quiet|speaks> <name> <path>
-  bg() {
-    local mode="$1" name="$2" path="$3" out got
-    out=$(printf '{"tool_input":{"file_path":"%s"}}' "$path" \
-      | TMPDIR="$BG/state" bash "$HOOKS/budget.sh" 2>/dev/null)
-    got=$?
-    BG_OUT=$out
-    if [ "$got" != 0 ]; then bad "$name" "exit $got — this hook must never block"
-    elif [ "$mode" = quiet ] && [ -n "$out" ]; then bad "$name" "expected silence, got: ${out:0:90}"
-    elif [ "$mode" = speaks ] && [ -z "$out" ]; then bad "$name" "expected a warning, got nothing"
-    else ok "$name"; fi
-  }
-
-  IDX="$BG/Docs/Plan/topic/INDEX.md"
-  PHASE="$BG/Docs/Plan/topic/phase-1-schema.md"
-
-  mklines 500 "$BG/src/app.js"
-  bg quiet "silent on a source file, whatever its length" "$BG/src/app.js"
-  mklines 150 "$IDX"
-  bg speaks "warns when an index crosses its budget" "$IDX"
-  # Parsed, not pattern-matched: output that looks right and isn't valid JSON is
-  # discarded silently.
-  printf '%s' "$BG_OUT" | bash py.sh -c '
-import json,sys
-d=json.load(sys.stdin)["hookSpecificOutput"]
-assert d["hookEventName"]=="PostToolUse", d
-assert d["additionalContext"]
-' >/dev/null 2>&1 && ok "emits hookSpecificOutput with hookEventName PostToolUse" \
-    || bad "emits hookSpecificOutput with hookEventName PostToolUse" "got: ${BG_OUT:0:90}"
-
-  # The ratchet, which is the whole design. Re-warning on every later edit —
-  # including the ones that fix the file — is how this becomes something to
-  # scroll past.
-  bg quiet "does not re-warn when the file has not grown" "$IDX"
-  mklines 200 "$IDX"; bg speaks "warns again when an edit makes the overage worse" "$IDX"
-
-  # Budget is per file kind: the INDEX arm budgets 100 and warns, the phase arm
-  # budgets 200 and stays silent at the same length.
-  mklines 250 "$PHASE"; bg speaks "warns when a phase crosses its own budget" "$PHASE"
-  # The handoff arm is the one budgeted in TOKENS, estimated at 4 chars each, and
-  # the only budget the operator can move. The fat file below is ~7200, over the
-  # 5000 default.
-  HO="$BG/Docs/Handoff/2026-09-11/resident-core-prune.md"
-  FAT=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-  mklines 400 "$HO" "$FAT"
-  bg speaks "warns when a handoff crosses its token budget" "$HO"
-  # Raising it with the override must silence exactly that file.
-  HO2="$BG/Docs/Handoff/2026-09-11/raised.md"
-  mklines 400 "$HO2" "$FAT"
-  OUT=$(printf '{"tool_input":{"file_path":"%s"}}' "$HO2"     | TMPDIR="$BG/state" CLAUDE_HANDOFF_DOC_TOKENS=20000 bash "$HOOKS/budget.sh" 2>/dev/null)
-  [ -z "$OUT" ] && ok "CLAUDE_HANDOFF_DOC_TOKENS raises the handoff budget"     || bad "CLAUDE_HANDOFF_DOC_TOKENS raises the handoff budget" "expected silence, got: ${OUT:0:120}"
-
-  # Safety: the mark path is predictable, so on a shared /tmp it can be planted
-  # as a symlink and the write would truncate its target. The mark is created BY
-  # the hook and never recomputed here — an assertion that reimplements the key
-  # keeps passing after the key changes, which this repo has shipped before.
-  RIT="$BG/Docs/Plan/sym/INDEX.md"
-  VICTIM="$BG/victim.txt"
-  printf 'must survive\n' > "$VICTIM"
-  mklines 150 "$RIT"
-  printf '{"tool_input":{"file_path":"%s"}}' "$RIT" \
-    | TMPDIR="$BG/symstate" bash "$HOOKS/budget.sh" >/dev/null 2>&1
-  MARKF=$(ls "$BG/symstate/my-claude-setup-budget"/* 2>/dev/null | head -1)
-  if [ -n "$MARKF" ] && rm -f "$MARKF" && ln -s "$VICTIM" "$MARKF" 2>/dev/null; then
-    mklines 250 "$RIT"
-    printf '{"tool_input":{"file_path":"%s"}}' "$RIT" \
-      | TMPDIR="$BG/symstate" bash "$HOOKS/budget.sh" >/dev/null 2>&1
-    [ "$(cat "$VICTIM" 2>/dev/null)" = "must survive" ] \
-      && ok "does not write through a symlink planted at its mark path" \
-      || bad "does not write through a symlink planted at its mark path" "target was overwritten"
-  else
-    skip "planted-symlink case (symlinks unavailable to this user)"
-  fi
-
-  OUT=$(printf 'not json at all, but it does mention docs' \
-    | TMPDIR="$BG/state" bash "$HOOKS/budget.sh" 2>/dev/null)
-  if [ $? = 0 ] && [ -z "$OUT" ]; then
-    ok "silent and exit 0 on an unparseable payload"
-  else
-    bad "silent and exit 0 on an unparseable payload" "got: ${OUT:0:90}"
-  fi
-
-  rm -rf "$BG"
-fi
-
-}
 section "tier-2 reviewer notice" && {
 bash py.sh -c '
 import importlib.util, json, pathlib, tempfile
@@ -520,13 +412,12 @@ bash py.sh -c '
 import json,os,sys
 doc=json.load(open("hooks.json"))
 h=doc["hooks"]
-want={("PostToolUse",0):"budget.sh",
-      ("SessionStart",0):"session-start.sh"}
+want={("SessionStart",0):"session-start.sh"}
 bad=[]
 for (event,i),script in want.items():
     try: cmd=h[event][i]["hooks"][0]["command"]
     except Exception as e: bad.append("%s[%d] missing: %s"%(event,i,e)); continue
-    # Equality, not containment: `budget.sh in "hooks/not-budget.sh"` is true, so
+    # Equality, not containment: `start.sh in "hooks/session-start.sh"` is true, so
     # a substring test accepts a different script with a colliding name — and the
     # existence check below would accept it too.
     expect=chr(34)+"${CLAUDE_PLUGIN_ROOT}/hooks/"+script+chr(34)
@@ -544,55 +435,6 @@ sys.exit(0 if not bad else 1)
 ' >/dev/null 2>&1 && ok "every hooks.json command names the script it claims, and it exists" \
   || bad "every hooks.json command names the script it claims, and it exists"
 
-# project-docs names the template header as the single source of truth for every
-# line budget, and budget.sh necessarily holds a second copy — a hook cannot read
-# a header at runtime. Two copies of a number drift, and the drift is invisible:
-# the hook keeps warning, just at a threshold the documents no longer state.
-bash py.sh -c '
-import re,sys
-# handoff.md is deliberately absent: it is the one arm budgeted in tokens
-# rather than lines, and its own case below pins that contract.
-pairs={"plan-index.md":"INDEX.md","plan-phase.md":"phase-","backlog.md":"Backlog.md","codemap.md":"CODEMAP.md"}
-src=open("budget.sh",encoding="utf-8").read()
-arms=dict(re.findall(r"^ +([^\n)]+)\)\n\s*BUDGET=(\d+)", src, re.M))
-hook={}
-for pat,n in arms.items():
-    for alt in pat.split("|"):
-        hook[alt.rstrip("*.md") if alt.startswith("phase-") else alt]=int(n)
-bad=[]
-for tpl,key in pairs.items():
-    txt=open("../assets/templates/"+tpl,encoding="utf-8").read()
-    m=re.search(r"\*\*Budget: (\d+) lines", txt)
-    if not m: bad.append(tpl+" states no budget in its header"); continue
-    if key not in hook: bad.append(tpl+" -> "+key+" is not budgeted by budget.sh"); continue
-    if hook[key]!=int(m.group(1)):
-        bad.append("%s says %s, budget.sh says %d" % (tpl,m.group(1),hook[key]))
-sys.exit(0 if not bad else 1)
-' >/dev/null 2>&1 && ok "every template budget matches the number budget.sh enforces" \
-  || bad "every template budget matches the number budget.sh enforces"
-
-# The handoff is budgeted in tokens, so it is pinned separately: the template
-# header, the hook's default and the env var must all name the same number. A
-# figure stated in two places drifts, and the drift is invisible — the hook goes
-# on warning, just at a threshold the document no longer states.
-bash py.sh -c '
-import re,sys
-tpl=open("../assets/templates/handoff.md",encoding="utf-8").read()
-src=open("budget.sh",encoding="utf-8").read()
-m=re.search(r"\*\*Budget: (\d+) tokens", tpl)
-d=re.search(r"BUDGET=5000|\[ -z .\$BUDGET. \] && BUDGET=(\d+)", src)
-bad=[]
-if not m: bad.append("handoff.md states no token budget")
-if not d: bad.append("budget.sh states no handoff default")
-if m and d:
-    hook=d.group(1) or d.group(0).split("=")[-1]
-    if m.group(1)!=hook: bad.append("template %s vs hook %s"%(m.group(1),hook))
-for f,t in (("handoff.md",tpl),("budget.sh",src)):
-    if "CLAUDE_HANDOFF_DOC_TOKENS" not in t: bad.append(f+" does not name the override")
-sys.exit(0 if not bad else 1)
-' >/dev/null 2>&1 && ok "the handoff token budget agrees between template, hook and override" \
-  || bad "the handoff token budget agrees between template, hook and override"
-
 # The companion roster is stated in three places — setup.md installs it, core.md
 # routes to it, README.md documents it — and each needs
 # its own wording, so none can be generated from another. What can be enforced is
@@ -605,13 +447,11 @@ import re,sys
 def companions_setup(t):
     m=re.search(r"\*\*Companions\*\*.*?```bash\n(.*?)```", t, re.S)
     return set(re.findall(r"claude plugin install ([a-z0-9-]+)@", m.group(1))) if m else set()
-def companions_core(t):
-    for l in t.splitlines():
-        if "Companion plugins" in l: return set(re.findall(r"([a-z0-9-]+) = ", l))
-    return set()
+setup=companions_setup(open("../commands/setup.md",encoding="utf-8").read())
+core=open("core.md",encoding="utf-8").read()
 src={
- "setup.md":     companions_setup(open("../commands/setup.md",encoding="utf-8").read()),
- "core.md":      companions_core(open("core.md",encoding="utf-8").read()),
+ "setup.md":     setup,
+ "core.md":      {n for n in setup if re.search(r"(?<![a-z0-9-])"+re.escape(n)+r"(?![a-z0-9-])", core)},
  "README.md":    set(re.findall(r"^\| `([a-z0-9-]+)` \| \*\*", open("../README.md",encoding="utf-8").read(), re.M)),
 }
 if not all(src.values()): sys.exit(1)          # a parser that found nothing is a failure, not a pass

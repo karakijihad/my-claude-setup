@@ -37,7 +37,7 @@ That is the whole tree; anything else a project must keep goes in its own `CLAUD
 
 ## Plan documents
 
-The names are normative: `budget.sh` keys its table on them. Work too small for an index stays
+The names are normative. Work too small for an index stays
 one file, `Plan/YYYY-MM-DD-<topic>.md`. When and how to plan: `planning-protocol`.
 
 | File | Owns | Must not own |
@@ -72,7 +72,7 @@ believed, not what is true. Say in one line where the work actually stands, then
 its `Next:` — a handoff exists so the new session picks the work up, not so it reports on it.
 
 **Shape:** `assets/templates/handoff.md`, at `Docs/Handoff/<YYYY-MM-DD>/<slug>.md`. The folder
-is normative because `budget.sh` keys on it. Labelled lines and bullets, no headings
+is normative. Labelled lines and bullets, no headings
 — a handoff is read at a glance or it is not read. Omit no field; an empty one is information.
 
 - **Every `Done` line names what proves it.** "Added tests" is not an entry; "added four
@@ -83,7 +83,8 @@ is normative because `budget.sh` keys on it. Labelled lines and bullets, no head
 
 ## Sizing
 
-Line budgets live in each template's header and nowhere else; `budget.sh` warns, never blocks.
+Line budgets live in each template's header and nowhere else; check a doc against its own before
+moving on.
 Decision entries: decision · why · rejected alternative · mechanism as file and function, 1–2
 sentences each. Changelog entries: one line per item, no narrative. **Reject** pasted commit
 messages, audit findings inlined whole, a paragraph per file touched, and any "session

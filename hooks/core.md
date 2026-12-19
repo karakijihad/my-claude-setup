@@ -8,4 +8,4 @@ Four-plus ordered phases, or fewer that won't fit one context — stop before th
 
 Delegated work goes to my-claude-setup:worker, not general-purpose, dispatched as the session-start line says; load my-claude-setup:agent-protocol before dispatching. "Consult <model>" means my-claude-setup:advisor with that model passed as `model`, as an alias; when Codex is named too, run trio:trio-consult in the same message, and neither sees the other's answer. Not the built-in advisor, which sees the whole transcript.
 
-Companion plugins, one job each: feature-dev = the Tier-2 reviewer · trio = trio-audit for Tier 3, trio-consult for advice · security-guidance = the security pass beside Tier 3 · playwright = verifying changed interactive or rendering behaviour. If one isn't installed, say so once and use the manual equivalent. When a protocol skill and this summary disagree, the protocol wins.
+Verify changed interactive or rendering behaviour with playwright. If a plugin named here isn't installed, say so once and use the manual equivalent. When a protocol skill and this summary disagree, the protocol wins.

@@ -50,7 +50,6 @@ neither blocks.
 | Hook | Event | What it does |
 |-|-|-|
 | `session-start.sh` | SessionStart | Injects the core and model settings; seeds `.claude/settings.local.json` (see Privacy); after a plugin update, repairs the status-line pointer and reports what changed. Without Python it emits the full core through `jq`; only with neither does it fall back to a reduced core |
-| `budget.sh` | PostToolUse | Warns when a file under `Docs/` outgrows its budget. Ratcheted: speaks on the first crossing, again only if an edit makes it worse. Never blocks |
 
 The core ends every code-modifying task on one of three review Tiers, and skipping one needs a
 stated reason:
@@ -105,7 +104,6 @@ malformed or zero value silently falls back to the default.
 
 | Variable | Controls | Default |
 |-|-|-|
-| `CLAUDE_HANDOFF_DOC_TOKENS` | How long a written handoff may be before `budget.sh` warns (4 characters per token) | `5000` |
 | `CLAUDE_CODE_SUBAGENT_MODEL` | Subagent model: an alias (`sonnet`) follows releases, a full id pins one. Empty or `ask`: Claude asks first | `sonnet` |
 | `CLAUDE_ADVISOR_MODEL` | Model for `my-claude-setup:advisor` consults | `fable` |
 
@@ -141,7 +139,6 @@ total memory and the session transcript, for the last skill invoked (status line
 
 | Path | Written by | Content |
 |-|-|-|
-| `$TMPDIR/my-claude-setup-budget/` | `budget.sh` | One line-count mark per over-budget doc |
 | `~/.claude/.my-claude-setup-*` | update repair, `py.sh` | Last seen version, last update report, working Python path |
 | `~/.claude/statusline.mjs` | update repair, `/setup` | Copy of the launcher |
 | `<repo>/.claude/settings.local.json`, `.git/info/exclude` | session start | The two model keys (missing ones only) and a line excluding that file from git. Git repos only |
@@ -163,7 +160,7 @@ total memory and the session transcript, for the last skill invoked (status line
 
 That removes the plugin and its hooks. Companions stay (`claude plugin uninstall <name>` removes
 them). Safe to delete afterwards: `~/.claude/cache/my-claude-setup/`, `~/.claude/statusline.mjs`,
-`~/.claude/.my-claude-setup-*`, `$TMPDIR/my-claude-setup-budget/`, and in each repo the two model
+`~/.claude/.my-claude-setup-*`, and in each repo the two model
 keys in `.claude/settings.local.json` plus its line in `.git/info/exclude`. The `settings.json`
 keys `/setup` may have added are listed in `commands/setup.md` Part 1.4-1.6; they are yours to keep
 or revert. Files `/setup` Part 2 created in your projects (`CLAUDE.md`, `Docs/`, a `/Docs/` ignore

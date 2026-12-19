@@ -21,8 +21,6 @@ it is not a place to carry expertise a companion already owns. Growth here is th
 | `hooks/core.md` | The resident core, and the only copy of it. Paid every session — additions must earn it. |
 | `hooks/session-start.py` | Wraps the core with the reviewer notice and model settings. The reviewer notice is conditional on `enabledPlugins`: a review that never happened must not read like one that did. |
 | `hooks/session-start.sh` | Dispatcher. Two fallbacks; the last (no Python *and* no jq) restates policy deliberately reduced, never mirrored. |
-| `hooks/lib-parse.sh` | The payload parsing `budget.sh` uses. |
-| `hooks/budget.sh` | Doc line budgets. **The ratchet is the design** — warn once, again only if an edit worsens it. A hook that re-warns on the corrective edit gets ignored. Keyed on file *names*, which is why `project-docs` makes `INDEX.md` and `phase-*.md` normative. |
 | `hooks/selfheal.py` | The update path. Python does what is deterministic; the session does what needs judgement. Never overwrites a user's value. |
 | `hooks/py.sh` | Interpreter resolver. Every Python entry point goes through it. |
 | `assets/statusline-launcher.mjs` | The stable path `settings.json` points at. The plugin's own directory is version-pinned, and pointing there fails *silently* — old versions stay cached, so the bar renders from a dead release. |
@@ -60,7 +58,7 @@ it is not a place to carry expertise a companion already owns. Growth here is th
 
 ```bash
 bash tests/suite.sh --changed       # only the sections covering your working-tree changes
-bash tests/suite.sh budget          # one section — use this while iterating
+bash tests/suite.sh self-heal       # one section — use this while iterating
 bash tests/suite.sh                 # all sections; exit 0 means every assertion passed
 ```
 

@@ -12,19 +12,6 @@
           }
         ]
       }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/budget.sh\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      }
     ]
   }
 }

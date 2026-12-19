@@ -1,6 +1,6 @@
 # <Topic> — plan index
 
-> Destination: `Docs/Plan/<topic>/INDEX.md`. The name is normative — `budget.sh` reads it.
+> Destination: `Docs/Plan/<topic>/INDEX.md`. The name is normative.
 > **Budget: 100 lines.** This header is the single source of truth for that number.
 > Over budget means this file is carrying a chronicle. Delete it, don't compress it.
 > **Never here:** a "Session history" or "What landed" section · phase detail.

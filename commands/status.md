@@ -36,9 +36,7 @@ broken.
 `ok` or `MISSING`. A hook whose script is absent is the only thing here worth flagging
 loudly — it fails open, so it is silent at runtime.
 
-**Handoff and status line.** `CLAUDE_HANDOFF_DOC_TOKENS` (how long a written handoff may be
-before `budget.sh` warns, default `5000`): its effective value and where it came from. Then
-whether `statusLine` points at `~/.claude/statusline.mjs`; one inside the plugin's own
+**Status line.** Whether `statusLine` points at `~/.claude/statusline.mjs`; one inside the plugin's own
 versioned directory goes stale on the next update, so say so.
 
 **Companions.** One line each: name, its one job, and enabled or not. A missing companion is

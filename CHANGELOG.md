@@ -5,6 +5,20 @@ file — see `git log --grep="bump to"`.
 
 ---
 
+## [1.34.0] — 2026-12-19
+
+### Removed
+
+- **No hook runs while Claude works.** The doc-budget warning after every write is gone, and
+  `CLAUDE_HANDOFF_DOC_TOKENS` with it. Each template still states its budget in its header; the
+  only hook left loads the core once at session start.
+
+### Changed
+
+- **The companions line in the core is gone.** The review ladder and the consult rule already
+  name feature-dev, trio and security-guidance; what remains is playwright for changed UI and
+  what to do when a plugin is missing.
+
 ## [1.33.0] — 2026-12-19
 
 ### Removed

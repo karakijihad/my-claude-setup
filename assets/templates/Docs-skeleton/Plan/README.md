@@ -2,8 +2,7 @@
 
 In-flight work only — multi-phase implementations that must survive a context reset.
 
-One plan is one folder, and the names are normative: `budget.sh` reads them, and a file
-renamed off this contract stops being budgeted.
+One plan is one folder, and the names are normative.
 
 ```
 Plan/
